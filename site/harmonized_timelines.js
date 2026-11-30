@@ -209,7 +209,7 @@ async function htDownload() {
   htMarkTicks();
   try {
     const built = await hxBuildExport(htPickedItems(), HV.index, hvFile, hxToday());
-    const zip = await hxZip(hxFiles(built, HT.sep));
+    const zip = await hxZip(hxFiles(built, HT.sep, await citeFile("harmonized")));
     const place = built.countries.length <= 3 ? built.countries.join("_") : `${built.countries.length}_countries`;
     htSave(`harmonized_timelines_${place}_${hxToday()}.zip`, new Blob([zip], { type: "application/zip" }));
     HT.message = "Downloaded";

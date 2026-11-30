@@ -41,6 +41,12 @@ questions or distributions that no longer exist.
    country and the questions to all. The data
    (`site/data/harmonized/`) come from the survey harmonization project and are uploaded by `deploy_data.ps1` when present.
 
+How to cite: every page shows a citation of **PAD: The protectionist attitudes database** (Torkel Gure) at the bottom
+right, for the part in view: Survey questions (dated by `meta.json.gz`'s build) or Harmonized variables (dated by
+`harmonized/version.json.gz`, which `install_site_data()` writes). One function in `site/cite.js` makes it in APA,
+Chicago, Harvard and BibTeX, for the box and for the `citation.txt` in every harmonized ZIP; the Word export and the
+saved overview source carry it inside the file.
+
 It is a static website: plain HTML/JS with pre-built, gzipped JSON data. There is no server
 process, so it opens quickly and costs almost nothing to host. Search runs in the browser
 over ~75k questions, and a question's details (every place it was asked plus all its
@@ -53,6 +59,7 @@ build_data.R      R script: reads all overview .RData files -> site/data/
 site/
   index.html, app.js, style.css   the app
   export.js                       Export tab: selection, Word document (docx library, loaded on demand), save/load
+  cite.js                         the citation box and citation.txt (APA, Chicago, Harvard, BibTeX)
   data/meta.json.gz               programmes, countries, datasets (wave, source file, survey url),
                                   survey files from the mapping files that were not included
   data/index.json.gz              one row per distinct question (for search)

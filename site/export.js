@@ -392,6 +392,8 @@ async function saveSource() {
     saved: new Date().toISOString(),
     dataBuilt: S.meta.built,
     site: location.origin + location.pathname,
+    // How to cite the survey questions, as in the box on the page (one file, so the citation goes inside it).
+    citation: Object.fromEntries(CITE_STYLES.map(([id]) => [id, padCitationNow("questions")[id].text])),
     document: { ...E.doc },
     questions: E.items.map(it => ({
       key: keys[it.gid],
@@ -534,11 +536,13 @@ async function compileWord() {
     children.push(new D.Paragraph({ heading: D.HeadingLevel.TITLE, alignment: D.AlignmentType.CENTER, children: [new D.TextRun({ text: E.doc.title || "Survey question overview" })] }));
     if (E.doc.subtitle.trim()) children.push(P(E.doc.subtitle.trim(), { alignment: D.AlignmentType.CENTER, run: { size: 28 }, spacing: { after: 240 } }));
     children.push(new D.Paragraph({
-      alignment: D.AlignmentType.CENTER, spacing: { after: 360 },
+      alignment: D.AlignmentType.CENTER, spacing: { after: 120 },
       children: [new D.TextRun({ text: `Compiled ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })} from the Survey Dictionary (`, size: 20, italics: true }),
         new D.ExternalHyperlink({ link: location.origin + location.pathname, children: [new D.TextRun({ text: location.origin + location.pathname, style: "Hyperlink", size: 20, italics: true })] }),
         new D.TextRun({ text: `), data built ${S.meta.built}. ${E.items.length} question${E.items.length === 1 ? "" : "s"}.`, size: 20, italics: true })],
     }));
+    children.push(new D.Paragraph({ alignment: D.AlignmentType.CENTER, spacing: { after: 360 },
+      children: [new D.TextRun({ text: "Cite as: ", size: 20, bold: true }), ...citeRuns(D, padCitationNow("questions").apa, { size: 20 })] }));
     if (E.doc.includeMethodology && E.doc.methodology.trim()) {
       children.push(H("Methodology", D.HeadingLevel.HEADING_1));
       children.push(...textBlocks(D, E.doc.methodology));
@@ -553,6 +557,7 @@ async function compileWord() {
       children.push(...await questionSection(D, it, i));
       done++;
     }
+    children.push(...citeSection(D));
     const doc = new D.Document({
       creator: "Survey Dictionary", title: E.doc.title, description: E.doc.subtitle,
       styles: docStyles(D),
@@ -589,6 +594,21 @@ function docStyles(D) {
       { id: "Small", name: "Small text", basedOn: "Normal", run: { font: FONT, size: 20 }, paragraph: { spacing: { line: 276, before: 0, after: 80 } } },
     ],
   };
+}
+
+// How to cite, last in the document: the same citations as the box on the page and citation.txt (cite.js).
+// A Word file is one file, not a package, so the citation goes inside it.
+const citeRuns = (D, s, run = {}) => [new D.TextRun({ text: s.before, ...run }), new D.TextRun({ text: s.title, italics: true, ...run }), new D.TextRun({ text: s.after, ...run })];
+function citeSection(D) {
+  const c = padCitationNow("questions");
+  const out = [new D.Paragraph({ text: "How to cite", heading: D.HeadingLevel.HEADING_1, pageBreakBefore: true })];
+  for (const [id, , heading] of CITE_STYLES) {
+    out.push(new D.Paragraph({ text: heading, heading: D.HeadingLevel.HEADING_3 }));
+    out.push(id === "bibtex"
+      ? new D.Paragraph({ style: "Small", children: c.bibtex.text.split("\n").map((l, i) => new D.TextRun({ text: l, font: "Courier New", size: 18, ...(i ? { break: 1 } : {}) })) })
+      : new D.Paragraph({ children: citeRuns(D, c[id]) }));
+  }
+  return out;
 }
 
 // Methodology text: blank lines separate paragraphs, "## " subheadings, "# " headings, "- " bullets

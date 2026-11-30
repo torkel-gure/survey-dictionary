@@ -1,7 +1,7 @@
 "use strict";
 /* Export of harmonized data, chosen on the Harmonized variables tab.
    Pick variables, countries and timelines; the browser builds a ZIP with the regional counts per wave, each respondent's
-   file, row, coded answer and region, one item and answer mapping, and one region mapping per country.
+   file, row, coded answer and region, one item and answer mapping, one region mapping per country, and citation.txt.
    Nothing else from the source files is on the site: the file and row lead back to them.
    The builders (hxBuildExport, hxCsv, hxZip) do not touch the page. */
 
@@ -253,6 +253,7 @@ Counts are unweighted.
 FILES
 ${tables.map(t => `${t.name}: ${t.what}. ${t.count == null ? t.rows.length : t.count} rows.`).join("\n")}
 selection.json: what you picked.
+citation.txt: how to cite these data (APA, Chicago, Harvard and BibTeX).
 
 data.csv
 One row per timeline x wave x region.
@@ -377,11 +378,13 @@ async function hxBuildExport(picked, index, load, created) {
   return { tables, readme: hxReadme(items, tables, created), selection: hxSelection(items, created), countries };
 }
 
-function hxFiles(built, sep) {
+// citation: the text of citation.txt (citeFile("harmonized") in cite.js), the same citation as the box on the page.
+function hxFiles(built, sep, citation) {
   return [
     { name: "README.txt", text: built.readme },
     ...built.tables.map(t => ({ name: t.name, text: hxCsv(t, sep) })),
     { name: "selection.json", text: JSON.stringify(built.selection, null, 2) + "\n" },
+    ...(citation ? [{ name: "citation.txt", text: citation }] : []),
   ];
 }
 
@@ -493,7 +496,7 @@ function hxOutHtml() {
       <label class="field"><span>Separator</span><select id="hxSep"><option value=","${HX.sep === "," ? " selected" : ""}>Comma</option><option value=";"${HX.sep === ";" ? " selected" : ""}>Semicolon, for Excel in Europe</option></select></label>
       <button type="button" class="btn primary" id="hxDownload">Download ZIP</button>
     </div>
-    <p class="muted">The ZIP also holds a README explaining every column. Respondents come with their file and row, coded answer and region, and nothing else from the source files.</p>
+    <p class="muted">The ZIP also holds a README explaining every column, and citation.txt with how to cite the data. Respondents come with their file and row, coded answer and region, and nothing else from the source files.</p>
     <h4><code>${esc(view.name)}</code>: first ${shown.length} of ${fmt(view.count == null ? view.rows.length : view.count)} rows</h4>
     <div class="hv-scroll hx-preview"><table class="occ"><thead><tr>${view.columns.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead>
       <tbody>${shown.map(r => `<tr>${view.columns.map(c => `<td>${r[c] == null ? "" : esc(String(r[c]))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
@@ -535,7 +538,7 @@ async function hxDownload(button) {
   await new Promise(r => setTimeout(r, 30)); // lets the button update before the work starts
   let zip;
   try {
-    zip = await hxZip(hxFiles(b, HX.sep));
+    zip = await hxZip(hxFiles(b, HX.sep, await citeFile("harmonized")));
   } catch (e) {
     console.error(e);
     button.textContent = "Could not build the ZIP";

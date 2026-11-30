@@ -1,7 +1,8 @@
 "use strict";
 /* Survey Dictionary: static front end.
    Data (built by build_data.R) lives in data/: meta.json.gz, index.json.gz, q/<shard>.json.gz
-   Views (in the URL hash):  search (default) · v=programmes (programme cards) · v=prog&pg=CODE (one programme) · v=harmonized (maps, harmonized.js) */
+   Views (in the URL hash):  search (default) · v=programmes (programme cards) · v=prog&pg=CODE (one programme) · v=harmonized (maps, harmonized.js)
+   The citation box at the bottom right (cite.js) follows the view: survey questions, or harmonized variables. */
 
 // Where the data files live: set in config.js (e.g. a GCS bucket URL); defaults to ./data/
 const DATA = window.SD_DATA_URL || "data/";
@@ -250,6 +251,7 @@ function route() {
   $("#tabProgs").classList.toggle("on", view === "programmes" || view === "prog");
   $("#tabExport").classList.toggle("on", view === "export");
   $("#tabHarmonized").classList.toggle("on", view === "harmonized");
+  citeShow(view === "harmonized" ? "harmonized" : "questions");   // the Export tab compiles survey questions
   $("#controls").hidden = pageView;
   $("#active").hidden = pageView;
   $("#layout").hidden = pageView;
@@ -701,6 +703,7 @@ function bind() {
     $("#stats").textContent = `${fmt(idx.label.length)} questions · ${fmt(total)} variables · ${fmt(meta.files.length)} datasets · ${meta.progs.length} programmes · ${meta.countries.length} countries · built ${meta.built}`;
     buildProgList();
     bind();
+    citeInit(meta.built);
     initExport();
     route();
   } catch (e) {
