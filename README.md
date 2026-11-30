@@ -119,5 +119,18 @@ The data files are gzipped and the app decompresses them itself, so no special o
 metadata is needed. `meta.json.gz` is served with `no-cache`, and its build stamp versions
 every other data file, so a new upload is visible immediately.
 
+### Versions: a dated copy of every pushed build
+
+After each upload, `deploy_data.ps1` and `deploy_harmonized_changed.ps1` run `archive_version.ps1`, which keeps a copy
+of the build in the bucket under `data/versions/<part>/<version>/` (Torkel, 2026-11-30). The part is `dictionary`
+(Survey questions) or `harmonized` (Harmonized variables); the version is the part's build stamp, written
+`YYYY-MM-DD_HHMM` (from `meta.json.gz` and `harmonized/version.json.gz`), the same build date the citation names. The
+copy is made inside the bucket, only when the bucket serves exactly the local build, and is checked file by file (MD5).
+Each version gets a row in `versions.csv` and the tag `pad-<part>-<version>`: here on the site commit that was live
+(pushed to GitHub), and for the harmonized part also in the harmonization project, on the commit that holds the
+build's export. To go back to a version, check out its tag and copy its folder back over the live one, e.g.
+`gcloud storage cp -r "gs://survey-data-509608/data/versions/harmonized/<version>/*" gs://survey-data-509608/data/harmonized/`.
+The archive is as public as the live data, respondent rows included.
+
 Links are shareable: the URL keeps the view, search text, programme filter, sort order and
 open question (e.g. `#s=trust&p=ESS,WVS&q=123`, `#v=programmes`, `#v=prog&pg=ESS&s=trust`). Question ids change when the data is rebuilt.

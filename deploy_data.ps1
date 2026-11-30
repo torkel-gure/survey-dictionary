@@ -21,3 +21,6 @@ try {
   Invoke-Gcloud storage cp meta.json.gz "$bucket/data/" --cache-control=no-cache
 } finally { Pop-Location }
 Write-Host "Data uploaded to $bucket/data"
+# A dated copy of each build is kept in the bucket (archive_version.ps1; Torkel, 2026-11-30).
+& (Join-Path $PSScriptRoot "archive_version.ps1") -Part dictionary
+if (Test-Path (Join-Path $data "harmonized\version.json.gz")) { & (Join-Path $PSScriptRoot "archive_version.ps1") -Part harmonized }

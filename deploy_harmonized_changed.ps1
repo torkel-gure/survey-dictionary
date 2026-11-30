@@ -24,7 +24,9 @@ $changed = @(Get-ChildItem $root -Recurse -File | Where-Object {
 })
 $bytes = ($changed | Measure-Object -Property Length -Sum).Sum
 Write-Host ("{0} of {1} files differ from the bucket ({2:N1} MB)" -f $changed.Count, (Get-ChildItem $root -Recurse -File).Count, ($bytes / 1MB))
-if ($DryRun -or -not $changed.Count) { return }
+if ($DryRun) { return }
+# Then a dated copy of the build is kept in the bucket (archive_version.ps1), also when nothing had to be uploaded.
+if (-not $changed.Count) { & (Join-Path $PSScriptRoot "archive_version.ps1") -Part harmonized; return }
 
 $index = $changed | Where-Object { $_.Name -eq "index.json.gz" -and $_.DirectoryName -eq $root }
 $groups = $changed | Where-Object { $_ -notin $index } | Group-Object DirectoryName
@@ -44,3 +46,4 @@ if ($index) {
   if ($LASTEXITCODE -ne 0) { throw "upload of index.json.gz failed ($LASTEXITCODE)" }
 }
 Write-Host "Uploaded $($changed.Count) files to $bucket/data/harmonized"
+& (Join-Path $PSScriptRoot "archive_version.ps1") -Part harmonized
