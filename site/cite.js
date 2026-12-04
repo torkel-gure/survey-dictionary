@@ -1,5 +1,5 @@
 "use strict";
-/* How to cite PAD: The protectionist attitudes database (Torkel, 2026-11-30).
+/* How to cite PAD: The Protectionist Attitudes Database (Torkel, 2026-11-30; title case and no access date, 2026-12-04).
    One builder, padCitation(), makes every format from the part and its build date. The box at the bottom right of
    every page and the citation.txt in every download both use it, so they never disagree.
    The site has two parts with their own builds: the survey questions (the dictionary tabs and its Word export,
@@ -7,8 +7,7 @@
    data/harmonized/version.json.gz, written by install_site_data()). */
 
 const PAD = {
-  title: "PAD: The protectionist attitudes database",
-  titleHeadline: "PAD: The Protectionist Attitudes Database",   // Chicago capitalizes titles headline-style
+  title: "PAD: The Protectionist Attitudes Database",   // the database's name: title case in every style
   family: "Gure", given: "Torkel", initials: "T.",
   url: "https://torkel-gure.github.io/survey-dictionary/",
   parts: { questions: "Survey questions", harmonized: "Harmonized variables" },
@@ -19,35 +18,33 @@ const CITE = { built: { questions: null, harmonized: null }, part: "questions", 
 /* ---------- the builder ---------- */
 // part: "questions" or "harmonized"; built: the build stamp ("2026-11-27 14:08"), or null when unknown.
 // Returns each style as { before, title, after, text }: the title is set in italics where the style wants it.
-function padCitation({ part, built, accessed = new Date() }) {
+// No access date in any style: when the data were read is the citing researcher's to add (Torkel, 2026-12-04).
+function padCitation({ part, built }) {
   const partName = PAD.parts[part];
   const stamp = built ? String(built) : null;
   const date = stamp ? stamp.slice(0, 10) : null;                 // the version is the build date
   const year = date ? date.slice(0, 4) : null;
   const url = PAD.url;
-  const isoDay = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  const longDay = accessed.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });  // Harvard: 30 November 2026
   const style = (before, title, after) => ({ before, title, after, text: before + title + after });
 
   const apa = style(`${PAD.family}, ${PAD.initials} (${year || "n.d."}). `, PAD.title,
     ` (${partName}${date ? `, Version ${date}` : ""}) [Data set]. ${url}`);
-  const chicago = style(`${PAD.family}, ${PAD.given}. ${year || "n.d."}. `, PAD.titleHeadline,
+  const chicago = style(`${PAD.family}, ${PAD.given}. ${year || "n.d."}. `, PAD.title,
     `. ${partName}${date ? `, version ${date}` : ""}. ${url}.`);
   const harvard = style(`${PAD.family}, ${PAD.initials} (${year || "no date"}) `, PAD.title,
-    ` (${partName}${date ? `, Version ${date}` : ""}) [Dataset]. Available at: ${url} (Accessed: ${longDay}).`);
+    ` (${partName}${date ? `, Version ${date}` : ""}) [Dataset]. Available at: ${url}.`);
   // No "@" in the comment line: BibTeX reads any "@" outside an entry as the start of one.
   const field = (k, v) => `  ${k.padEnd(12)} = {${v}}`;
   const bibtex = style([
     "% biblatex users can change the entry type from misc to dataset.",
     `@misc{gure${year || ""}pad_${part},`,
     [field("author", `${PAD.family}, ${PAD.given}`),
-      field("title", "{PAD}: The protectionist attitudes database"),
+      field("title", `{${PAD.title}}`),   // braced, so BibTeX styles keep its capitals
       ...(year ? [field("year", year)] : []),
       ...(date ? [field("version", date)] : []),
       field("note", `${partName}${date ? `, version ${date}` : ""}`),
       field("howpublished", `\\url{${url}}`),
-      field("url", url),
-      field("urldate", isoDay(accessed))].join(",\n"),
+      field("url", url)].join(",\n"),
     "}",
   ].join("\n"), "", "");
 

@@ -2,7 +2,8 @@
 /* Timelines tab of the Harmonized variables: every timeline, grouped by construct and question (cells merged where
    several timelines belong to one question), on the 1980 to 2025 axis, with the countries each applies to. The question,
    construct and country chosen above the list decide what it shows. A country's name opens its page at that timeline.
-   Ticked timelines download as the same ZIP the export page makes; the list itself downloads as CSV. */
+   Ticked timelines download as the same ZIP the export page makes; the list itself downloads as a CSV in a ZIP with
+   citation.txt, like every harmonized download (Torkel, 2026-12-04). */
 
 const HT = { picked: new Set(), folded: new Set(), busy: false, message: "", sep: "," };
 const HT_MAX = 400; // timelines in one download: each brings its country's files
@@ -130,7 +131,7 @@ function htBar() {
     <span><b>${n ? `${fmt(n)} ${n === 1 ? "timeline" : "timelines"} in ${m} ${m === 1 ? "country" : "countries"} ticked` : "No timeline ticked"}</b>${much ? ` <span class="err">At most ${HT_MAX} in one download</span>` : HT.message ? ` <span class="muted">${esc(HT.message)}</span>` : ""}</span>
     <label class="field"><span>Separator</span><select id="htSep"><option value=","${HT.sep === "," ? " selected" : ""}>Comma</option><option value=";"${HT.sep === ";" ? " selected" : ""}>Semicolon, for Excel in Europe</option></select></label>
     <button type="button" class="btn primary" id="htDownload"${!n || much || HT.busy ? " disabled" : ""}>${HT.busy ? "Preparing…" : "Download ticked (ZIP)"}</button>
-    <button type="button" class="btn" id="htList">Download this list (CSV)</button>
+    <button type="button" class="btn" id="htList">Download this list (ZIP)</button>
     <button type="button" class="btn" id="htClear"${n ? "" : " disabled"}>Clear ticks</button></div>`;
 }
 
@@ -178,7 +179,7 @@ function htOnClick(target) {
   if (target.closest("#htClearCountry")) { HV.refocus = "#hvCountryPick"; location.hash = hvHref({ tab: "timelines" }).slice(1); return true; }
   if (target.closest("#htClearQuestions")) { HV.refocus = "#hvVar"; location.hash = hvHref({ tab: "timelines", ...(HV.iso ? { c: HV.iso } : {}) }, "all").slice(1); return true; }
   if (target.closest("#htClear")) { HT.picked.clear(); HT.message = ""; htMarkTicks(); return true; }
-  if (target.closest("#htList")) { htSave(`harmonized_timelines_${hxToday()}.csv`, new Blob(["﻿" + hxCsv(htListTable(), HT.sep)], { type: "text/csv;charset=utf-8" })); return true; }
+  if (target.closest("#htList")) { htDownloadList(); return true; }
   if (target.closest("#htDownload")) { htDownload(); return true; }
   return false;
 }
@@ -203,6 +204,20 @@ function htListTable() {
       questions: i.t ? hvList(i.t.instruments).join(";") : null };
   }));
   return { name: "timelines.csv", columns: Object.keys(rows[0] || { timeline_id: 0 }), rows };
+}
+// The list on screen as a ZIP: timelines.csv (with a byte order mark, for Excel) and citation.txt.
+async function htDownloadList() {
+  try {
+    const files = [{ name: "timelines.csv", text: "﻿" + hxCsv(htListTable(), HT.sep) }];
+    const citation = await citeFile("harmonized");
+    if (citation) files.push({ name: "citation.txt", text: citation });
+    const zip = await hxZip(files);
+    htSave(`harmonized_timelines_list_${hxToday()}.zip`, new Blob([zip], { type: "application/zip" }));
+  } catch (e) {
+    console.error(e);
+    HT.message = `Could not build the download (${e.message})`;
+    htMarkTicks();
+  }
 }
 async function htDownload() {
   HT.busy = true; HT.message = "Loading the data of the ticked timelines";

@@ -1,5 +1,5 @@
 "use strict";
-/* Survey Dictionary: static front end.
+/* PAD: The Protectionist Attitudes Database: static front end.
    Data (built by build_data.R) lives in data/: meta.json.gz, index.json.gz, q/<shard>.json.gz
    Views (in the URL hash):  search (default) · v=programmes (programme cards) · v=prog&pg=CODE (one programme) · v=harmonized (maps, harmonized.js)
    The citation box at the bottom right (cite.js) follows the view: survey questions, or harmonized variables. */

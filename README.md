@@ -1,4 +1,6 @@
-# Survey Dictionary
+# PAD: The Protectionist Attitudes Database
+
+The website of PAD (this repository: survey-dictionary), with two parts: the survey questions and the harmonized variables.
 
 A searchable dictionary of every variable in the survey-country-year overview files
 (`../Existing survey data/Overview files/*.RData`). Colleagues can:
@@ -41,10 +43,10 @@ questions or distributions that no longer exist.
    country and the questions to all. The data
    (`site/data/harmonized/`) come from the survey harmonization project and are uploaded by `deploy_data.ps1` when present.
 
-How to cite: every page shows a citation of **PAD: The protectionist attitudes database** (Torkel Gure) at the bottom
-right, for the part in view: Survey questions (dated by `meta.json.gz`'s build) or Harmonized variables (dated by
+How to cite: every page shows a citation of **PAD: The Protectionist Attitudes Database** (Torkel Gure; the name in title
+case in every style, and no access date, which is the citing researcher's to add) at the bottom right, for the part in view: Survey questions (dated by `meta.json.gz`'s build) or Harmonized variables (dated by
 `harmonized/version.json.gz`, which `install_site_data()` writes). One function in `site/cite.js` makes it in APA,
-Chicago, Harvard and BibTeX, for the box and for the `citation.txt` in every harmonized ZIP; the Word export and the
+Chicago, Harvard and BibTeX, for the box and for the `citation.txt` in every harmonized ZIP (the Timelines list too); the Word export and the
 saved overview source carry it inside the file.
 
 It is a static website: plain HTML/JS with pre-built, gzipped JSON data. There is no server

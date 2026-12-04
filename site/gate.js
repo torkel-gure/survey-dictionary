@@ -36,7 +36,7 @@
     const gate = document.createElement("div");
     gate.className = "gate";
     gate.innerHTML = `<form class="gate-card">
-      <h1>Survey Dictionary</h1>
+      <h1>PAD: The Protectionist Attitudes Database</h1>
       <p>This site is still being built. Enter the password to continue.</p>
       <label class="field"><span>Password</span>
         <input id="gatePassword" type="password" autocomplete="current-password" required></label>

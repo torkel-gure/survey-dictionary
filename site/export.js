@@ -444,7 +444,7 @@ async function loadSource(file) {
   catch { return showMsg("err", `<b>${esc(file.name)}</b> could not be read: it is not a valid JSON file.`); }
   const problems = validateSource(data);
   if (problems.length) {
-    return showMsg("err", `<b>${esc(file.name)}</b> is not a valid Survey Dictionary overview source:<ul>${problems.slice(0, 8).map(x => `<li>${x}</li>`).join("")}</ul>${problems.length > 8 ? `<p>…and ${problems.length - 8} more problems.</p>` : ""}`);
+    return showMsg("err", `<b>${esc(file.name)}</b> is not a valid overview source of this site:<ul>${problems.slice(0, 8).map(x => `<li>${x}</li>`).join("")}</ul>${problems.length > 8 ? `<p>…and ${problems.length - 8} more problems.</p>` : ""}`);
   }
   if (E.items.length && !confirm(`Replace the current export list (${E.items.length} questions) and document settings with the contents of “${file.name}”?`)) return;
   showMsg("info", "Loading the overview source…");
@@ -537,7 +537,7 @@ async function compileWord() {
     if (E.doc.subtitle.trim()) children.push(P(E.doc.subtitle.trim(), { alignment: D.AlignmentType.CENTER, run: { size: 28 }, spacing: { after: 240 } }));
     children.push(new D.Paragraph({
       alignment: D.AlignmentType.CENTER, spacing: { after: 120 },
-      children: [new D.TextRun({ text: `Compiled ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })} from the Survey Dictionary (`, size: 20, italics: true }),
+      children: [new D.TextRun({ text: `Compiled ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })} from ${PAD.title} (`, size: 20, italics: true }),
         new D.ExternalHyperlink({ link: location.origin + location.pathname, children: [new D.TextRun({ text: location.origin + location.pathname, style: "Hyperlink", size: 20, italics: true })] }),
         new D.TextRun({ text: `), data built ${S.meta.built}. ${E.items.length} question${E.items.length === 1 ? "" : "s"}.`, size: 20, italics: true })],
     }));
@@ -559,7 +559,7 @@ async function compileWord() {
     }
     children.push(...citeSection(D));
     const doc = new D.Document({
-      creator: "Survey Dictionary", title: E.doc.title, description: E.doc.subtitle,
+      creator: PAD.title, title: E.doc.title, description: E.doc.subtitle,
       styles: docStyles(D),
       numbering: { config: [{ reference: "bullets", levels: [{ level: 0, format: D.LevelFormat.BULLET, text: "•", alignment: D.AlignmentType.LEFT, style: { paragraph: { indent: { left: 720, hanging: 360 } } } }] }] },
       sections: [{
