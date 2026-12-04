@@ -2,8 +2,9 @@
 /* Timelines tab of the Harmonized variables: every timeline, grouped by construct and question (cells merged where
    several timelines belong to one question), on the 1980 to 2025 axis, with the countries each applies to. The question,
    construct and country chosen above the list decide what it shows. A country's name opens its page at that timeline.
-   Ticked timelines download as the same ZIP the export page makes; the list itself downloads as a CSV in a ZIP with
-   citation.txt, like every harmonized download (Torkel, 2026-12-04). */
+   Ticked timelines download as the same ZIP the export page makes; the list itself downloads as a ZIP with a
+   README (opening with the note on data quality), the CSV and citation.txt, like every harmonized download
+   (Torkel, 2026-12-04). */
 
 const HT = { picked: new Set(), folded: new Set(), busy: false, message: "", sep: "," };
 const HT_MAX = 400; // timelines in one download: each brings its country's files
@@ -205,10 +206,32 @@ function htListTable() {
   }));
   return { name: "timelines.csv", columns: Object.keys(rows[0] || { timeline_id: 0 }), rows };
 }
-// The list on screen as a ZIP: timelines.csv (with a byte order mark, for Excel) and citation.txt.
+// The README of the list: the note on data quality every harmonized download carries, then the columns.
+function htListReadme(table, created) {
+  return `Harmonized timelines list, ${created}
+
+${HX_QUALITY_NOTE}
+
+FILES
+timelines.csv: the list on the Timelines tab as it was shown, one row per timeline and country. ${table.rows.length} rows.
+citation.txt: how to cite these data (APA, Chicago, Harvard and BibTeX).
+
+timelines.csv
+- construct, variable_id, question: the harmonized question and the construct it belongs to.
+- country, country_name: the country.
+- timeline_id, geography: the timeline, and the level of geography it counts regions at.
+- regions, waves, first_year, last_year, wave_dates: how many regions and waves it has, and when.
+- programs: the survey programs of its waves. questions: the source questions it is built from.
+The data of a timeline, with the answer and region mappings behind it, come with "Download ticked (ZIP)".
+`;
+}
+
+// The list on screen as a ZIP: README.txt, timelines.csv (with a byte order mark, for Excel) and citation.txt.
 async function htDownloadList() {
   try {
-    const files = [{ name: "timelines.csv", text: "﻿" + hxCsv(htListTable(), HT.sep) }];
+    const table = htListTable(), csv = hxCsv(table, HT.sep);   // hxCsv adds the byte order mark itself for semicolons
+    const files = [{ name: "README.txt", text: htListReadme(table, hxToday()) },
+      { name: "timelines.csv", text: csv.startsWith("﻿") ? csv : "﻿" + csv }];
     const citation = await citeFile("harmonized");
     if (citation) files.push({ name: "citation.txt", text: citation });
     const zip = await hxZip(files);

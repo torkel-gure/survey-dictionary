@@ -243,12 +243,29 @@ function hxSelection(items, created) {
   };
 }
 
+// The note on data quality that leads every README of a harmonized download (Torkel, 2026-12-04: users are told that
+// coding errors may remain and that checking the coding of what they use is their responsibility).
+const HX_QUALITY_NOTE = `DATA QUALITY AND USE
+PAD brings together answers and regions from many survey programs, countries and decades. The harmonized codes were
+derived from the source data files, their codebooks and questionnaires, and were checked systematically. Given the
+size and heterogeneity of the material, however, some errors in the coding of answers or of regions are likely to
+remain. Coding decisions with the status "proposed" in the mapping files, among them many assignments of survey
+region codes to subnational units, rest on the source documentation and the labels in the data but have not all been
+verified individually.
+
+The data are provided as they are, without warranty of any kind. Researchers who use them are responsible for
+verifying that the questions, answer codes and regions on which their analyses rely are coded correctly for their
+purposes, for instance by checking the answer and region mappings that come with every harmonized export against the
+source data and questionnaires. Suspected errors may be reported to the author.`;
+
 function hxReadme(items, tables, created) {
   const countries = [...new Set(items.map(i => i.country))].sort();
   return `Harmonized data export, ${created}
 
 Timelines: ${items.length}. Countries: ${countries.join(", ")}.
 Counts are unweighted.
+
+${HX_QUALITY_NOTE}
 
 FILES
 ${tables.map(t => `${t.name}: ${t.what}. ${t.count == null ? t.rows.length : t.count} rows.`).join("\n")}
@@ -496,7 +513,7 @@ function hxOutHtml() {
       <label class="field"><span>Separator</span><select id="hxSep"><option value=","${HX.sep === "," ? " selected" : ""}>Comma</option><option value=";"${HX.sep === ";" ? " selected" : ""}>Semicolon, for Excel in Europe</option></select></label>
       <button type="button" class="btn primary" id="hxDownload">Download ZIP</button>
     </div>
-    <p class="muted">The ZIP also holds a README explaining every column, and citation.txt with how to cite the data. Respondents come with their file and row, coded answer and region, and nothing else from the source files.</p>
+    <p class="muted">The ZIP also holds a README explaining every column, and citation.txt with how to cite the data. The README opens with a note on data quality: some coding errors may remain, and users are responsible for checking that the data they use are coded correctly. Respondents come with their file and row, coded answer and region, and nothing else from the source files.</p>
     <h4><code>${esc(view.name)}</code>: first ${shown.length} of ${fmt(view.count == null ? view.rows.length : view.count)} rows</h4>
     <div class="hv-scroll hx-preview"><table class="occ"><thead><tr>${view.columns.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead>
       <tbody>${shown.map(r => `<tr>${view.columns.map(c => `<td>${r[c] == null ? "" : esc(String(r[c]))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;

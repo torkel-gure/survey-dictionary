@@ -49,6 +49,10 @@ case in every style, and no access date, which is the citing researcher's to add
 Chicago, Harvard and BibTeX, for the box and for the `citation.txt` in every harmonized ZIP (the Timelines list too); the Word export and the
 saved overview source carry it inside the file.
 
+Data quality: the README of every harmonized download (the export ZIPs and the Timelines list) opens with a note that
+some coding errors may remain and that researchers are responsible for checking that the data they use are coded
+correctly (`HX_QUALITY_NOTE` in `site/harmonized_export.js`; Torkel, 2026-12-04).
+
 It is a static website: plain HTML/JS with pre-built, gzipped JSON data. There is no server
 process, so it opens quickly and costs almost nothing to host. Search runs in the browser
 over ~75k questions, and a question's details (every place it was asked plus all its
