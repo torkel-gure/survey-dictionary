@@ -1,3 +1,4 @@
 part,version,built,archived_at,bucket_path,files,megabytes,site_commit,harmonization_commit,tag
 dictionary,2026-10-05_1650,2026-10-05 16:50,2026-11-30 12:07,gs://survey-data-509608/data/versions/dictionary/2026-10-05_1650/,302,58.3,c502da4ae734a3703755676da94533509d37ca13,,pad-dictionary-2026-10-05_1650
 harmonized,2026-11-27_1408,2026-11-27 14:08,2026-11-30 12:51,gs://survey-data-509608/data/versions/harmonized/2026-11-27_1408/,10417,73.3,c502da4ae734a3703755676da94533509d37ca13,d76a93f9a3dbc7f0f194c5cd11e07f8500d9ce02,pad-harmonized-2026-11-27_1408
+harmonized,2026-12-04_1507,2026-12-04 15:07,2026-12-07 16:04,gs://survey-data-509608/data/versions/harmonized/2026-12-04_1507/,10237,72.9,c8ae452dfb9c20b6520bdbd6c29a3307503992ea,e4b55d032d2460c5184c6f9c7c77aa0b7239fe63,pad-harmonized-2026-12-04_1507
