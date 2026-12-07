@@ -249,9 +249,8 @@ const HX_QUALITY_NOTE = `DATA QUALITY AND USE
 PAD brings together answers and regions from many survey programs, countries and decades. The harmonized codes were
 derived from the source data files, their codebooks and questionnaires, and were checked systematically. Given the
 size and heterogeneity of the material, however, some errors in the coding of answers or of regions are likely to
-remain. Coding decisions with the status "proposed" in the mapping files, among them many assignments of survey
-region codes to subnational units, rest on the source documentation and the labels in the data but have not all been
-verified individually.
+remain. Many coding decisions, among them most assignments of survey region codes to subnational units, rest on the
+source documentation and the labels in the data and were approved without being verified one by one.
 
 The data are provided as they are, without warranty of any kind. Researchers who use them are responsible for
 verifying that the questions, answer codes and regions on which their analyses rely are coded correctly for their
