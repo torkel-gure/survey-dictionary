@@ -230,6 +230,25 @@ function updateHash() {
   history.replaceState(null, "", "#" + p.toString());
 }
 
+/* Each tab returns to the page it showed when you left it (Torkel, 2026-12-08): from a country in Harmonized variables
+   to Survey programmes and back opens that country again. Clicking the tab you are on opens its first page, and a tab
+   opened in a new window starts there too. The pages live in the URL hash, so the hash is what each tab keeps: it is
+   taken whenever the hash changes (a tab, a link on the page, the back button), from the address being left, which
+   also holds what the page changed in place (history.replaceState). */
+const TAB_OF_VIEW = { search: "tabSearch", programmes: "tabProgs", prog: "tabProgs", harmonized: "tabHarmonized", export: "tabExport" };
+const tabLast = new Map();   // tab id -> the hash it showed last
+const rememberTab = hash => { const tab = TAB_OF_VIEW[S.view]; if (tab) tabLast.set(tab, hash); };
+function bindTabs() {
+  $("#tabSearch").parentElement.addEventListener("click", e => {
+    const a = e.target.closest("a[id^='tab']");
+    if (!a || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    const last = a.id === TAB_OF_VIEW[S.view] ? null : tabLast.get(a.id);
+    if (!last || last === "#") return;   // the link's own address: the tab's first page
+    e.preventDefault();
+    location.hash = last.slice(1);
+  });
+}
+
 // Called on load and whenever a link changes the hash (tabs, programme cards, back button).
 function route() {
   const p = new URLSearchParams(location.hash.slice(1));
@@ -627,7 +646,8 @@ function bind() {
   };
   $("#results").addEventListener("click", pick);
   $("#results").addEventListener("keydown", e => { if (e.key === "Enter" && !e.target.closest("[data-mark]")) pick(e); });
-  window.addEventListener("hashchange", route);
+  window.addEventListener("hashchange", e => { rememberTab(new URL(e.oldURL).hash); route(); });
+  bindTabs();
 
   // filters: programme checklist + sort, applied with the button
   $("#progBtn").addEventListener("click", () => $("#progPop").hidden ? openPop() : closePop());

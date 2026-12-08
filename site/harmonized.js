@@ -65,6 +65,8 @@ const hvTlWaveKeys = () => hvList(HV.tl.waves);
 // One entry per wave, for the slider; hvTlQuestions has every question in them.
 const hvTlQuestions = () => { const k = new Set(hvTlWaveKeys()); return HV.d.waves.filter(w => k.has(w.wave_key)); };
 const hvTlWaves = () => { const seen = new Set(); return hvTlQuestions().filter(w => !seen.has(w.wave_key) && seen.add(w.wave_key)); };
+// The selected timeline's first observation: its waves are in time order, as on the slider.
+const hvFirstWave = () => { const w = hvTlWaves()[0]; return w ? w.wave_key : "all"; };
 // A coded unit with no boundary of its own is drawn as the unit containing it.
 const hvDrawn = unit => HV.drawAs.get(unit) || unit;
 // The region a coded unit counts as in the selected timeline.
@@ -304,7 +306,7 @@ function hvAllTimeline(d = HV.d) {
   return { id: "all", all: true, scheme: "fine", waves: waves.map(w => w.wave_key), level: null, level_label: null, n_units: new Set(hvList(d.cells).filter(c => c.unit).map(c => c.unit)).size,
     n_waves: waves.length, start: dates[0], end: dates[dates.length - 1], changes: [], instruments: [...new Set(d.waves.map(w => w.instrument))], forms: [], all_waves: [] };
 }
-// A country page opens on every observation. Where that leaves the all-waves map one region (the levels differ too much
+// A country page opens on the timeline of every observation. Where that leaves the all-waves map one region (the levels differ too much
 // between waves) and a timeline at a fixed level has more, it opens on that one: the most waves, then the most detailed.
 function hvPickTimeline(id) {
   const all = hvTimelines();
@@ -339,7 +341,7 @@ function hvSync() {
   if (HV.level === "country") {
     p.c = HV.iso;
     if (HV.t) p.t = HV.t;
-    if (!hvIsAll()) p.w = HV.wave;
+    p.w = HV.wave;   // "all" too: without w a country page opens on its first wave
     if (HV.unit) p.u = HV.unit;
     if (HV.src) p.src = HV.src;
   }
@@ -368,8 +370,12 @@ async function renderHarmonized(p) {
     } else if (iso && hvTotalsOfVar().some(t => t.iso3 === iso)) {
       HV.level = "country"; HV.iso = iso; HV.region = hvCountryRegion(iso);
       await hvLoadCountry();
-      if (hvWave(p.get("w"))) HV.wave = p.get("w");
+      const w = p.get("w");
+      if (hvWave(w)) HV.wave = w;
       hvSelectTimeline(p.get("t"));
+      // A country page opens on the first observation of its timeline, as if its first dot were clicked (Torkel,
+      // 2026-12-08). "All waves" is w=all.
+      if (w !== "all" && hvIsAll()) HV.wave = hvFirstWave();
       HV.unit = p.get("u") || null;
       HV.src = p.get("src") || null;
     } else if (iso && hvCountriesWithAny().has(iso)) {
@@ -942,7 +948,7 @@ function hvXBlock(g) {
   const joinedAcross = across.filter(hvIsJoined);
   const crossing = (joinedAcross.length ? joinedAcross : across).slice().sort((a, b) => b.n_waves - a.n_waves)
     .filter((t, i, list) => list.findIndex(x => x.n_units === t.n_units) === i);
-  return `<details class="hv-xblock" open><summary><b>${esc(year)}: ${esc(hvRegionsText(before.length))} become ${after.length}</b>${open ? ` <span class="hv-xopen">Open: needs your decision</span>` : ""}</summary>
+  return `<details class="hv-xblock" open><summary><b>${esc(year)}: ${esc(hvRegionsText(before.length))} become ${after.length}</b>${open ? ` <span class="hv-xopen">Open issues: To be coded</span>` : ""}</summary>
     ${maps}
     ${!byGroup && split.length ? `<p class="hv-xland"><b>By land:</b> ${split.map(u => `${esc(hvXShort(u.name))}: ${hvList(u.moves).map(m => `${Math.round(m.share * 100)}% in ${esc(hvXShort(nameOf.get(m.to) || m.to))}`).join(", ")}`).join("; ")}. From the boundary files, so land and not people.</p>` : ""}
     <p class="hv-xland">${crossing.length ? `${crossing.length === 1 ? "Timeline" : "Timelines"} across this change: ${crossing.map(t => `<a href="${hvHref({ c: HV.iso, t: t.id })}">${esc(hvRegionsText(t.n_units))}, ${esc(hvTlYears(t))}</a>`).join("; ")}.` : "No timeline crosses this change, because the waves on its two sides lie too far apart."}</p>
@@ -1202,9 +1208,10 @@ function hvPick(id, wave) {
   const same = id === HV.t;
   if (!same) {
     HV.unit = null; HV.src = null;
-    // A row shows its whole timeline; a dot shows its wave.
+    // A row opens its timeline on the first observation, like the country page; a dot shows its wave.
     HV.wave = wave || "all";
     hvSelectTimeline(id);
+    if (hvIsAll()) HV.wave = hvFirstWave();
     hvDraw();
     return;
   }
