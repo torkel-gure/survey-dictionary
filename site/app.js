@@ -720,10 +720,18 @@ function bind() {
     S.hay = idx.label.map((l, i) => (l + " " + idx.vars[i]).toLowerCase());
     computeProgStats();
     const total = meta.files.reduce((a, f) => a + (f[3] || 0), 0);
-    $("#stats").textContent = `${fmt(idx.label.length)} questions · ${fmt(total)} variables · ${fmt(meta.files.length)} datasets · ${meta.progs.length} programmes · ${meta.countries.length} countries · built ${meta.built}`;
+    const counts = `${fmt(idx.label.length)} questions · ${fmt(total)} variables · ${fmt(meta.files.length)} datasets · ${meta.progs.length} programmes · ${meta.countries.length} countries`;
+    $("#stats").textContent = counts;
     buildProgList();
     bind();
     citeInit(meta.built);
+    // "Last updated" (Torkel, 2026-12-08): the later build of the site's two parts, the survey questions and the
+    // harmonized variables, as a date, so it is the version date of the part built last. cite.js keeps both build
+    // dates; the date follows once the harmonized one is read.
+    citeLoadHarmonized().then(() => {
+      const stamp = Object.values(CITE.built).filter(Boolean).map(String).sort().pop();
+      $("#stats").textContent = stamp ? `${counts} · Last updated ${stamp.slice(0, 10)}` : counts;
+    });
     initExport();
     route();
   } catch (e) {
