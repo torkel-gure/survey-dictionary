@@ -1,7 +1,8 @@
 # Builds the data files for the Survey Dictionary web app.
 #
 # Reads every survey-country-year overview (.RData) in the "Overview files"
-# folder and writes gzipped JSON into site/data/:
+# folder, and in the harmonization project's outputs/derived/overview_files/
+# (surveys added there), and writes gzipped JSON into site/data/:
 #   meta.json.gz     survey programmes, countries, the datasets (with wave, source file and
 #                    survey url) and the survey files from the mapping files that were not included
 #   index.json.gz    one entry per distinct question (normalised label) - used for search
@@ -15,7 +16,12 @@ library(stringi)
 
 t_start <- Sys.time()
 root <- if (requireNamespace("this.path", quietly = TRUE)) this.path::this.dir() else getwd()
-overview_dir <- file.path(root, "..", "Existing survey data", "Overview files")
+overview_dirs <- c(
+  file.path(root, "..", "Existing survey data", "Overview files"),
+  # Written by the harmonization project for the surveys it added (Chicago Council Surveys, 2026-12-08)
+  file.path(root, "..", "Survey harmonization", "outputs", "derived", "overview_files")
+)
+overview_dirs <- overview_dirs[dir.exists(overview_dirs)]
 out_dir <- file.path(root, "site", "data")
 
 # Tuning ---------------------------------------------------------------------
@@ -26,15 +32,19 @@ TOP_N_TEXT <- 30          # for non-numeric high-cardinality variables, keep the
 SHARD_TARGET_CHARS <- 1.5e6
 
 # 1. Load all overview files ---------------------------------------------------
-files <- sort(list.files(overview_dir, pattern = "\\.RData$"))
+paths <- unlist(lapply(overview_dirs, list.files, pattern = "\\.RData$", full.names = TRUE))
+twice <- unique(basename(paths)[duplicated(basename(paths))])
+if (length(twice)) stop("Overview files in more than one folder: ", paste(head(twice, 10), collapse = ", "), call. = FALSE)
+paths <- paths[order(basename(paths))]
 if (nzchar(Sys.getenv("SD_SAMPLE"))) {  # quick test build on a random subset
-  set.seed(1); files <- sort(sample(files, as.integer(Sys.getenv("SD_SAMPLE"))))
+  set.seed(1); paths <- paths[sort(sample(seq_along(paths), as.integer(Sys.getenv("SD_SAMPLE"))))]
 }
-message("Reading ", length(files), " overview files...")
+files <- basename(paths)
+message("Reading ", length(files), " overview files from ", length(overview_dirs), " folders...")
 
-read_overview <- function(f) {
+read_overview <- function(path) {
   e <- new.env()
-  n <- load(file.path(overview_dir, f), envir = e)
+  n <- load(path, envir = e)
   x <- get(n[1], envir = e)
   list(
     vars = data.table(
@@ -63,7 +73,7 @@ wave_of <- function(stem, year) {
   if (is.na(w) || w == year || w == "") NA_character_ else w
 }
 
-ov <- lapply(files, read_overview)
+ov <- lapply(paths, read_overview)
 message("  loaded in ", round(as.numeric(Sys.time() - t_start, units = "secs")), "s")
 
 # File table: programme code comes from the file name prefix (e.g. ESS_DEU_2018)
