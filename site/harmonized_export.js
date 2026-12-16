@@ -515,7 +515,7 @@ function hxOutHtml() {
     <p class="muted">The ZIP also holds a README explaining every column, and citation.txt with how to cite the data. The README opens with a note on data quality: some coding errors may remain, and users are responsible for checking that the data they use are coded correctly. Respondents come with their file and row, coded answer and region, and nothing else from the source files.</p>
     <h4><code>${esc(view.name)}</code>: first ${shown.length} of ${fmt(view.count == null ? view.rows.length : view.count)} rows</h4>
     <div class="hv-scroll hx-preview"><table class="occ"><thead><tr>${view.columns.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead>
-      <tbody>${shown.map(r => `<tr>${view.columns.map(c => `<td>${r[c] == null ? "" : esc(String(r[c]))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+      <tbody>${shown.map(r => `<tr>${view.columns.map(c => { const v = r[c] == null ? "" : esc(String(r[c])); return `<td title="${v}">${v}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
 
 // Redraws what depends on the selection; a later change overrides an earlier one still loading.
