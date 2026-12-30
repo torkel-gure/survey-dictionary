@@ -1,7 +1,8 @@
 "use strict";
 /* Harmonized variables tab: change over time and differences between regions (Torkel, 2026-12-30).
-   - The national share in every wave. Two waves are joined only when they ask the same question and nothing else changes
-     between them (no break marker).
+   - The national share in every wave. Two waves are joined only when they ask the same question and nothing changes
+     between them that can move the share: a region recode or a change in how finely nonresponse is recorded does not stop
+     the line (Torkel, 2026-12-30), but the tooltip names it. Which waves join is decided in the data (`joined`).
    - Each region against the national share: on the map ("Against the nation") and as a grid of regions by waves. Regions
      that cannot be told apart from the national share are faded, never left out, and every number stays.
    - How much regions differ with sampling error taken out, and the highest minus the lowest region, which is shown only
@@ -89,20 +90,20 @@ function hmNational(m) {
     return `<line class="hm-line${w.question === main ? "" : " other"}" x1="${hmX(hmDate(a)).toFixed(1)}" y1="${y(a.share).toFixed(1)}" x2="${hmX(hmDate(w)).toFixed(1)}" y2="${y(w.share).toFixed(1)}"></line>`; }).join("");
   const points = waves.map(w => {
     const x = hmX(hmDate(w)).toFixed(1), e = 1.96 * (w.se || 0), mine = w.question === main, kinds = hmKinds(w);
-    const why = !w.before ? "" : w.joined ? "" : `Not joined to ${String(w.before).replace(":", " ")}: ${kinds.join("; ")}`;
+    const why = !w.before || !kinds.length ? "" : `${w.joined ? "Changed since" : "Not joined to"} ${String(w.before).replace(":", " ")}: ${kinds.join("; ")}`;
     return `<g class="hm-pt${mine ? "" : " other"}${w.wave === HV.wave ? " cur" : ""}" data-qwave="${esc(w.wave)}" tabindex="0" role="button" aria-label="${esc(hmLabel(w.wave))}: ${hmPct(w.share)}, plus or minus ${hmNum(e)} points"
       data-hmtip="${hmTip(hmLabel(w.wave), [`${hmPct(w.share)} ± ${hmNum(e)} points protectionist`, `${fmt(w.n)} answers coded 1 or 0`, several ? (mine ? "The question asked in most waves" : "Another version of the question") : "", why])}">
       <rect class="hm-hit" x="${(x - 7).toFixed(1)}" y="${y(1).toFixed(1)}" width="14" height="${(y(0) - y(1)).toFixed(1)}"></rect>
       <line x1="${x}" x2="${x}" y1="${y(Math.min(1, w.share + e)).toFixed(1)}" y2="${y(Math.max(0, w.share - e)).toFixed(1)}"></line><circle cx="${x}" cy="${y(w.share).toFixed(1)}" r="3.5"></circle></g>`;
   }).join("");
   const c = m.change;
-  // Region recodes in a few words here: they stop the line, but do not touch the national share. Tooltips have the full text.
+  // Region recodes in a few words here: they do not touch the national share. Tooltips have the full text.
   const kinds = c ? hvList(c.kinds) : [], known = kinds.filter(k => HV_CHANGES[k]);
   const along = [...hvChangeTexts(known), ...(known.length < kinds.length ? ["The region coding changes"] : [])];
   const text = c ? `${several ? `The question asked in most waves (${c.waves})` : "The same question in every wave"}, from ${hmLabel(c.first)} to ${hmLabel(c.last)}: <b>${hmPts(c.change)} points</b>, ± ${hmNum(c.margin)}.${along.length ? ` Along the way: ${along.map(t => t.charAt(0).toLowerCase() + t.slice(1).replace(/\.$/, "")).join("; ")}.` : ""}`
     : "No question here was asked in two waves, so no change can be stated without mixing it with the wording.";
   return `<h4>The national share, wave by wave</h4>
-    <p class="muted">Share protectionist among ${HM_NATION}. A line joins two waves only when they ask the same question and nothing else about the question, the interview or the coding changes between them.</p>
+    <p class="muted">Share protectionist among ${HM_NATION}. A line joins two waves only when they ask the same question and nothing about the question or the interview changes between them. New region codes, or a change in how finely nonresponse is recorded, do not stop it, since they do not move the share by themselves.</p>
     <div class="hm-scroll" tabindex="0" role="region" aria-label="Chart: the national share in each wave"><svg class="hm-svg" viewBox="0 0 ${HM_W} 300" width="${HM_W}" height="300" role="group">${s}${lines}${points}</svg></div>
     <div class="hv-legend"><span class="hv-key"><i class="hm-key"></i>${several ? "Question asked in most waves" : "One wave"}</span>${several ? `<span class="hv-key"><i class="hm-key other"></i>Another version of the question</span>` : ""}<span class="hv-key">Bars: 95% margin</span></div>
     <p>${text}</p>`;
