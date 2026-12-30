@@ -520,7 +520,7 @@ html.gate-locked body > *:not(.gate) { display: none !important; }
 .hx-preview table { white-space: nowrap; font-size: 12px; }
 .hx-preview td { max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
 
-/* Harmonized variables: tabs, selection, averages, the shared 1980 to 2025 axis, rolling lists and the Timelines tab. */
+/* Harmonized variables: tabs, selection, averages, the shared 1974 to 2025 axis, rolling lists and the Timelines tab. */
 :root { --hv-a1: #f7cfb3; --hv-a2: #efa777; --hv-a3: #db7a3c; --hv-a4: #ae541a; --hv-a5: #70330c; --hv-sea: #eef2f6; --hv-grat: #dfe5ec; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) { --hv-a1: #f5d3ba; --hv-a2: #e6a06f; --hv-a3: #cf7338; --hv-a4: #a8551f; --hv-a5: #7d3c12; --hv-sea: #1f2226; --hv-grat: #2b2f35; }

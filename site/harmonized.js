@@ -2,7 +2,7 @@
 /* Harmonized variables tab: the harmonized time series and how they were coded.
    What is selected leads everything on screen: all questions, one construct, or one question. The world map shows
    where it exists, country by country (Robinson projection); a click opens the world region, and there a country.
-   A country page leads with its timelines on one axis, 1980 to 2025: every observation of the question, and every
+   A country page leads with its timelines on one axis, 1974 to 2025: every observation of the question, and every
    harmonized series through them, by which questions it joins and by geographic level. Maps show respondents or
    simple averages, or on a country page each region against the national share; change over time and the differences
    between regions are in harmonized_measures.js. The Timelines tab (harmonized_timelines.js) lists every timeline. Click a wave for its question and
@@ -20,6 +20,8 @@ const HV = {
 const HV_WORLD_VIEW = { lon_min: -180, lat_min: -58, lon_max: 180, lat_max: 84 };
 // Every timeline is drawn on the same axis (Torkel, 2026-11-24).
 const HV_Y0 = 1980, HV_Y1 = 2025;
+// The axis starts in the year of the earliest wave (CCS 1974); its year labels start at HV_Y0.
+const HV_START = 1974;
 const HV_CODED = { pro: "Protectionist", anti: "Not protectionist", mid: "Middle category", no_side: "No protectionist side", dk: "Don't know", refused: "Refused", nonresp: "Nonresponse", not_asked: "Not asked", other_missing: "Other missing" };
 /* What kind of question it is (Torkel, 2026-11-16). Most are judgements; strength and categorical questions have no
    protectionist side, so they are kept on their original scale only. A note says what else to keep in mind ("not own view"). */
@@ -492,7 +494,7 @@ function hvMeasureSwitch() {
 }
 
 /* The questions as a rolling list below the map, grouped by construct: in a country those asked there, each with every
-   observation on the 1980 to 2025 axis; elsewhere those of the selection, with how many countries have them. */
+   observation on the 1974 to 2025 axis; elsewhere those of the selection, with how many countries have them. */
 function hvQuestionScroller() {
   const inCountry = HV.level === "country" || HV.level === "overview";
   const totals = hvList(HV.index.country_totals).filter(t => inCountry ? t.iso3 === HV.iso : HV.level === "region" ? hvCountryRegion(t.iso3) === HV.region : true);
@@ -518,10 +520,10 @@ function hvQuestionScroller() {
   const n = [...by.keys()].length;
   const place = inCountry ? `in ${hvCountryName(HV.iso)}` : HV.level === "region" ? `in ${HV.region}` : "";
   return `<section class="card hv-roll" id="hvRoll"><h3>Questions ${esc(place)} <span class="hv-tag">${n} of ${hvVars().length}</span></h3>
-    <p class="muted">${inCountry ? "Click one to see its timelines, map and coding here. Each dot is one wave, 1980 to 2025." : "Click one to see where it was asked. The map follows."}</p>
+    <p class="muted">${inCountry ? "Click one to see its timelines, map and coding here. Each dot is one wave, 1974 to 2025." : "Click one to see where it was asked. The map follows."}</p>
     <div class="hv-roll-box" tabindex="0" role="region" aria-label="Questions ${esc(place)}">${groups || `<p class="muted">No questions here yet.</p>`}</div></section>`;
 }
-// A question's observations in one country on the 1980 to 2025 axis, small.
+// A question's observations in one country on the 1974 to 2025 axis, small.
 function hvStrip(t) {
   const obs = hvList(t.obs);
   return `<span class="hv-strip" aria-hidden="true">${obs.map(o => `<i style="left:${hvAxisPct(o.date)}%" title="${esc(String(o.wave).replace(":", " "))}, ${esc(String(o.date).slice(0, 4))}"></i>`).join("")}</span>`;
@@ -672,8 +674,8 @@ const hvRegionsText = n => `${n} ${n === 1 ? "region" : "regions"}`;
 const hvIsJoined = t => t.scheme === "stable" || String(t.scheme).startsWith("joined-");
 const hvTlTitle = t => t.all ? "All observations" : t.level ? hvRegionsText(t.n_units) : `Finest in each wave`;
 const hvTlSub = t => t.all ? "not harmonized across waves" : t.level ? hvLevelLabel(t.level_label) : `${hvLevelSeq(t).join(", then ")} regions`;
-// A date's place on the axis every timeline shares, 1980 to the end of 2025.
-const hvAxisPct = d => { const a = Date.UTC(HV_Y0, 0, 1), b = Date.UTC(HV_Y1 + 1, 0, 1); return Math.max(0, Math.min(100, 100 * (Date.parse(String(d).slice(0, 10) + "T00:00:00Z") - a) / (b - a))).toFixed(2); };
+// A date's place on the axis every timeline shares, 1974 to the end of 2025.
+const hvAxisPct = d => { const a = Date.UTC(HV_START, 0, 1), b = Date.UTC(HV_Y1 + 1, 0, 1); return Math.max(0, Math.min(100, 100 * (Date.parse(String(d).slice(0, 10) + "T00:00:00Z") - a) / (b - a))).toFixed(2); };
 function hvAxisHtml() {
   let axis = "", grid = "";
   for (let y = HV_Y0; y <= HV_Y1; y += 5) {
@@ -725,7 +727,7 @@ function hvTimelineChart() {
   const bySpecific = g => g.slice().sort((a, b) => hvLevelRank(a) - hvLevelRank(b) || b.n_units - a.n_units || String(a.start).localeCompare(String(b.start)));
   return `<section class="card hv-tl" id="hvTimelines">
     <h3>Timelines in ${esc(hvCountryName(HV.iso))}</h3>
-    <p class="muted">Every wave of this question, 1980 to 2025, and below it each way it can be followed over time: which questions a timeline joins, and at which level of geography (the most detailed first). Click a row to see that timeline on the map, or a dot for one wave.</p>
+    <p class="muted">Every wave of this question, 1974 to 2025, and below it each way it can be followed over time: which questions a timeline joins, and at which level of geography (the most detailed first). Click a row to see that timeline on the map, or a dot for one wave.</p>
     <div class="hv-tl-scroll"><div class="hv-tl-inner">
       <div class="hv-tl-row hv-tl-axis"><div class="hv-tl-label"></div><div class="hv-tl-track">${axis}</div></div>
       ${row(whole, "hv-tl-all")}

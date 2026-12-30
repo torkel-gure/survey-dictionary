@@ -1,6 +1,6 @@
 "use strict";
 /* Timelines tab of the Harmonized variables: every timeline, grouped by construct and question (cells merged where
-   several timelines belong to one question), on the 1980 to 2025 axis, with the countries each applies to. The question,
+   several timelines belong to one question), on the 1974 to 2025 axis, with the countries each applies to. The question,
    construct and country chosen above the list decide what it shows. A country's name opens its page at that timeline.
    Ticked timelines download as the same ZIP the export page makes; the list itself downloads as a ZIP with a
    README (opening with the note on data quality), the CSV and citation.txt, like every harmonized download
@@ -117,7 +117,7 @@ function htBody() {
       ${vs.map(tbody).join("")}</table></div></details>`;
   }).join("");
   return `<section class="card ht-head"><h3>Timelines: ${esc(hvSelName())}${HV.iso ? `, ${esc(hvCountryName(HV.iso))}` : ""}</h3>
-      <p class="muted">${hvQuestionsText(questions.size)}, ${fmt(nTl)} harmonized timelines and every observation of each question, on one axis from ${HV_Y0} to ${HV_Y1}. Within a question, its series and their geographies are sorted from the most detailed to the least. Choose a question, a construct or a country above to narrow the list. Click a country to open its page at that timeline (a timeline itself opens the country with the most waves), and tick rows to download them.</p>
+      <p class="muted">${hvQuestionsText(questions.size)}, ${fmt(nTl)} harmonized timelines and every observation of each question, on one axis from ${HV_START} to ${HV_Y1}. Within a question, its series and their geographies are sorted from the most detailed to the least. Choose a question, a construct or a country above to narrow the list. Click a country to open its page at that timeline (a timeline itself opens the country with the most waves), and tick rows to download them.</p>
       <div class="hv-note"><b>Only respondents coded to a subnational region.</b> A harmonized timeline holds only the waves whose respondents are coded to subnational regions. A wave without a region variable (national only) is in no timeline. Respondents whose region could not be coded are listed on the country page under “Not on the map”. The “Every observation” row still marks every wave, national-only ones included.</div>
       <div id="htBar">${htBar()}</div></section>
     ${sections || `<p class="muted">No timelines for this selection.</p>`}`;
