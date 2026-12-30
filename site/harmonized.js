@@ -4,7 +4,8 @@
    where it exists, country by country (Robinson projection); a click opens the world region, and there a country.
    A country page leads with its timelines on one axis, 1980 to 2025: every observation of the question, and every
    harmonized series through them, by which questions it joins and by geographic level. Maps show respondents or
-   simple averages. The Timelines tab (harmonized_timelines.js) lists every timeline. Click a wave for its question and
+   simple averages, or on a country page each region against the national share; change over time and the differences
+   between regions are in harmonized_measures.js. The Timelines tab (harmonized_timelines.js) lists every timeline. Click a wave for its question and
    how the answers were coded; click a region for what its respondents answered and the source data behind it, and a
    source for how its codes were coded.
    Anything with no data is grey; darker blue means more respondents. Region codes that could not be coded stay off
@@ -14,7 +15,7 @@
 const HV = {
   index: null, world: null, files: new Map(), bound: false, hoverRegion: null,
   sel: "all", varId: null, measure: "n", level: "world", region: null, iso: null, t: null, wave: "all", unit: null, src: null,   // what is on screen (kept in the URL)
-  d: null, shapes: null, tl: null, names: new Map(), group: new Map(), drawAs: new Map(), levelMaps: new Map(), programs: [], scale: { all: {}, wave: {} },
+  d: null, shapes: null, meas: null, tl: null, names: new Map(), group: new Map(), drawAs: new Map(), levelMaps: new Map(), programs: [], scale: { all: {}, wave: {} },
 };
 const HV_WORLD_VIEW = { lon_min: -180, lat_min: -58, lon_max: 180, lat_max: 84 };
 // Every timeline is drawn on the same axis (Torkel, 2026-11-24).
@@ -117,7 +118,9 @@ function hvSelTotals() {
 const hvTotalsOfVar = () => hvList(HV.index.country_totals).filter(t => t.variable === HV.varId);
 // Averages: the share coded 1 (protectionist) among answers coded 1 or 0. A question with no protectionist side has none.
 const hvHasAverage = () => !!HV.varId && (hvVar().question_type || "judgement") === "judgement";
-const hvAverage = () => HV.measure === "avg" && hvHasAverage();
+const hvDeviation = () => HV.measure === "dev" && HV.level === "country" && hvHasAverage() && !!hmNow();
+// Away from a country page there is no nation to compare with, so "Against the nation" shows averages there.
+const hvAverage = () => (HV.measure === "avg" || HV.measure === "dev") && hvHasAverage() && !hvDeviation();
 const hvShare = (pro, bin) => bin > 0 ? 100 * pro / bin : null;
 const hvPct = x => x == null ? "–" : `${x.toFixed(x < 10 && x > 0 ? 1 : 0)}%`;
 // Every question with data in one country, and the countries with data for any question.
@@ -153,7 +156,7 @@ const hvQuestionsText = n => `${n} ${+n === 1 ? "question" : "questions"}`;
 const hvYearsText = s => s.first === s.last ? `${s.first}` : `${s.first}–${s.last}`;
 const hvCountryName = iso => (HV.index.countries || {})[iso] || (HV.world.countries.find(c => c.iso3 === iso) || {}).name || iso;
 const hvCountryRegion = iso => (HV.world.countries.find(c => c.iso3 === iso) || {}).region;
-const hvHref = (extra = {}, sel = HV.sel) => "#" + new URLSearchParams({ v: "harmonized", var: sel, ...(HV.measure === "avg" ? { m: "avg" } : {}), ...extra }).toString();
+const hvHref = (extra = {}, sel = HV.sel) => "#" + new URLSearchParams({ v: "harmonized", var: sel, ...(HV.measure === "n" ? {} : { m: HV.measure }), ...extra }).toString();
 const hvWavesText = n => `${n} ${+n === 1 ? "wave" : "waves"}`;
 // The site's name for a geographic level.
 const hvLevelLabel = x => x === "COMPOSITE" ? "Groups of regions" : x;
@@ -288,8 +291,10 @@ function hvPrepareScale() {
 
 /* ---------- loading ---------- */
 async function hvLoadCountry() {
-  const [d, shapes] = await Promise.all([hvFile(`${HV.varId}_${HV.iso}`), hvFile(`regions_${HV.iso}`)]);
-  HV.d = d; HV.shapes = shapes;
+  // A page still works without its measures (a build from before 2026-12-30 has none).
+  const measures = hvHasAverage() ? hvFile(`measures/${HV.varId}_${HV.iso}`).catch(e => { console.warn(e.message); return null; }) : null;
+  const [d, shapes, meas] = await Promise.all([hvFile(`${HV.varId}_${HV.iso}`), hvFile(`regions_${HV.iso}`), measures]);
+  HV.d = d; HV.shapes = shapes; HV.meas = meas;
   HV.names = new Map(d.units.map(u => [u.id, u.name]));
   HV.group = new Map(d.units.filter(u => u.all_waves).map(u => [u.id, u.all_waves]));
   HV.drawAs = new Map(d.units.filter(u => u.draw_as).map(u => [u.id, u.draw_as]));
@@ -356,7 +361,7 @@ async function renderHarmonized(p) {
     const want = p.get("var") || "all";
     HV.varId = (hvVars().find(x => x.id === want) || {}).id || null;
     HV.sel = HV.varId || (want.startsWith("c:") && hvConstructs().some(c => `c:${c.id}` === want) ? want : "all");
-    HV.measure = p.get("m") === "avg" ? "avg" : "n";
+    HV.measure = ["avg", "dev"].includes(p.get("m")) ? p.get("m") : "n";
     const iso = p.get("c");
     HV.unit = HV.src = null;
     HV.wave = "all";
@@ -433,7 +438,7 @@ function hvDraw(refocus) {
     : HV.level === "overview" ? `${hvOverviewCard()}${hvQuestionScroller()}`
     : `${hvVariableCard()}${hvWorldBody()}`;
   root.innerHTML = `<div class="hv-wrap">${head}${hvControls()}${body}</div>`;
-  if (HV.level === "country") hvMarkChart();
+  if (HV.level === "country") { hvMarkChart(); hmPlace(); }
   hvSync();
   if (refocus) { const el = root.querySelector(refocus); if (el) el.focus({ preventScroll: true }); }
   hvShowCurrent();
@@ -477,12 +482,13 @@ function hvControls() {
     ${HV.level === "region" || HV.level === "country" ? hvMeasureSwitch() : ""}
   </div>`;
 }
-// Respondents or simple averages on the map.
+// Respondents, simple averages or, on a country page, each region against the national share.
 function hvMeasureSwitch() {
   const can = hvHasAverage();
   const why = !HV.varId ? "Averages are for one question: choose one" : "This question has no protectionist side, so it has no average";
-  const b = (id, label) => `<button type="button" class="btn small" data-measure="${id}" aria-pressed="${(id === "avg") === hvAverage()}"${id === "avg" && !can ? ` disabled title="${esc(why)}"` : ""}>${label}</button>`;
-  return `<div class="field hv-measure" role="group" aria-label="What the map shows"><span>The map shows</span><div>${b("n", "Respondents")}${b("avg", "Average")}</div></div>`;
+  const now = hvDeviation() ? "dev" : hvAverage() ? "avg" : "n";
+  const b = (id, label) => `<button type="button" class="btn small" data-measure="${id}" aria-pressed="${id === now}"${id !== "n" && !can ? ` disabled title="${esc(why)}"` : ""}>${label}</button>`;
+  return `<div class="field hv-measure" role="group" aria-label="What the map shows"><span>The map shows</span><div>${b("n", "Respondents")}${b("avg", "Average")}${HV.level === "country" && (HV.meas || !can) ? b("dev", "Against the nation") : ""}</div></div>`;
 }
 
 /* The questions as a rolling list below the map, grouped by construct: in a country those asked there, each with every
@@ -808,6 +814,7 @@ function hvCountryBody() {
       <aside class="card hv-panel" aria-live="polite">${panel}</aside>
     </div>
     ${hvQuestionScroller()}
+    ${hmSection()}
     ${hvChangesCard()}
     ${hvQuestions()}
     ${hvNotCoded()}
@@ -817,8 +824,9 @@ function hvCountryBody() {
 function hvRedrawBody(refocus) {
   const body = $("#hvBody");
   if (!body) return hvDraw(refocus);
-  const roll = body.querySelector(".hv-roll-box"), at = roll ? roll.scrollTop : null;
+  const roll = body.querySelector(".hv-roll-box"), at = roll ? roll.scrollTop : null, scrolls = hmScrolls();
   body.innerHTML = hvCountryBody();
+  hmPlace(scrolls);
   if (at != null && body.querySelector(".hv-roll-box")) body.querySelector(".hv-roll-box").scrollTop = at;
   hvMarkChart();
   hvSync();
@@ -833,13 +841,14 @@ function hvMap(totals) {
   }
   const avg = hvAverage(), means = avg ? hvAverages(hvValuesInView()) : new Map();
   const share = id => { const a = means.get(id); return a ? hvShare(a.pro, a.bin) : null; };
-  const sc = avg ? null : hvIsAll() ? HV.scale.all : HV.scale.wave;
-  const paint = r => avg ? hvSharePaint(share(r.id)) : { cls: `hv-c${hvClassOf(r.n, sc)}`, style: "" };
+  const sc = avg || hvDeviation() ? null : hvIsAll() ? HV.scale.all : HV.scale.wave;
+  const dev = hvDeviation(), devs = dev ? hmDeviations() : new Map();
+  const paint = r => dev ? hmPaint(devs.get(r.id)) : avg ? hvSharePaint(share(r.id)) : { cls: `hv-c${hvClassOf(r.n, sc)}`, style: "" };
   const regions = [...totals.keys()].map(id => ({ id, n: totals.get(id), d: shapes.paths[id] })).filter(r => r.d);
   // The selected region is drawn last, so its outline sits on top of its neighbours.
   regions.sort((a, b) => (a.id === HV.unit) - (b.id === HV.unit));
   const paths = regions.map(r => `<path class="hv-r ${paint(r).cls}${r.id === HV.unit ? " sel" : ""}"${paint(r).style} data-unit="${esc(r.id)}" d="${r.d}" tabindex="0" role="button"
-      aria-pressed="${r.id === HV.unit}" aria-label="${esc(hvName(r.id))}: ${avg ? `${hvPct(share(r.id))} protectionist, ` : ""}${fmt(r.n)} respondents"></path>`).join("");
+      aria-pressed="${r.id === HV.unit}" aria-label="${esc(hvName(r.id))}: ${avg ? `${hvPct(share(r.id))} protectionist, ` : ""}${dev && devs.has(r.id) ? `${esc(hmDevText(devs.get(r.id)))}, ${hmVerdict(devs.get(r.id)).toLowerCase()}, ` : ""}${fmt(r.n)} respondents"></path>`).join("");
   const onMap = regions.reduce((a, r) => a + r.n, 0);
   // Regions no source gives a boundary for stay off the map and in the table below.
   const noShape = [...totals.keys()].filter(id => !shapes.paths[id]);
@@ -847,7 +856,7 @@ function hvMap(totals) {
   const off = hvCellsInView().filter(c => !c.unit).reduce((a, c) => a + c.n, 0);
   const w = hvIsAll() ? null : hvWave(HV.wave);
   const title = w ? `${hvWaveLabel(w)}, ${hvYear(w)}: ${hvRegionsText(totals.size)}` : `All waves${HV.tl.all ? "" : " in this timeline"}: ${hvRegionsText(totals.size)}`;
-  const national = avg ? hvCountryAverage(w ? w.wave_key : null) : null;
+  const national = avg || dev ? hvCountryAverage(w ? w.wave_key : null) : null;
   // Parts of a country drawn beside the rest (Alaska, Hawaii) sit in a thin frame, and the caption says so.
   const insets = hvList(shapes.insets);
   const frames = insets.map(b => { const [x, y, bw, bh] = String(b.box).split(" ").map(Number); return `<rect class="hv-inset" x="${x}" y="${y}" width="${bw}" height="${bh}"></rect>`; }).join("");
@@ -856,12 +865,12 @@ function hvMap(totals) {
   const insetNote = notes.length ? ` · ${notes.join(". ")}.` : "";
   return `<figure class="card hv-map">
     <figcaption><b>${esc(title)}</b><br><span class="muted">${fmt(onMap)} respondents on the map${noShape.length ? ` · ${fmt(noShapeN)} in ${noShape.length} ${noShape.length === 1 ? "region" : "regions"} with no boundary to draw (listed below)` : ""}${off ? ` · ${fmt(off)} could not be coded (listed below)` : ""}${insetNote}</span></figcaption>
-    <svg viewBox="${esc(shapes.view_box)}" role="group" aria-label="Map of ${esc(hvCountryName(HV.iso))}: respondents per region">
+    <svg viewBox="${esc(shapes.view_box)}" role="group" aria-label="Map of ${esc(hvCountryName(HV.iso))}: ${dev ? "each region against the national share" : avg ? "average per region" : "respondents per region"}">
       <path class="hv-base" d="${shapes.outline}"></path>
       ${frames}
       ${paths}
     </svg>
-    ${avg ? `<p class="hv-avg-note">Simple average: the share of answers coded protectionist (1) among those coded 1 or 0, unweighted. The whole country: <b>${hvPct(hvShare(national.pro, national.bin))}</b> of ${fmt(national.bin)} answers.</p>${hvShareLegend()}` : hvLegend(sc, "No data")}
+    ${dev ? `${hmMapNote(national)}${hmLegend()}` : avg ? `<p class="hv-avg-note">Simple average: the share of answers coded protectionist (1) among those coded 1 or 0, unweighted. The whole country: <b>${hvPct(hvShare(national.pro, national.bin))}</b> of ${fmt(national.bin)} answers.</p>${hvShareLegend()}` : hvLegend(sc, "No data")}
     ${hvCredit()}
   </figure>`;
 }
@@ -1104,7 +1113,7 @@ function hvRegionPanel(totals) {
   const rows = cells.slice().sort((a, b) => order.get(a.wave) - order.get(b.wave) || a.source.localeCompare(b.source) || String(a.code).localeCompare(String(b.code)));
   return `<div class="hv-panel-head"><h3>${esc(hvName(HV.unit))}</h3><button type="button" class="btn small" data-clear>Close</button></div>
     <p><b>${fmt(totals.get(HV.unit))}</b> respondents in ${waves.size} ${waves.size === 1 ? "wave" : "waves"}.${parts.length ? ` <span class="muted">Coded as ${esc(parts.map(hvName).join(", "))}${cells.some(c => c.unit === HV.unit) ? " in some waves" : ""}.</span>` : ""}</p>
-    ${hvHasAverage() ? hvRegionAverageNote(HV.unit) : ""}
+    ${hvHasAverage() ? hvRegionAverageNote(HV.unit) + hmRegionNote(HV.unit) : ""}
     ${hvPartlyNote(HV.unit)}
     <h4>What its respondents answered</h4>
     <div id="hvRegionAnswers">${hvRegionAnswers()}</div>
@@ -1180,10 +1189,12 @@ function hvNotCoded() {
 
 function hvRegionTable(totals) {
   const means = hvHasAverage() ? hvAverages(hvValuesInView()) : null;
+  const devs = means && hmNow() ? hmDeviations() : null;
+  const against = id => { const x = devs.get(id); return `<td class="num"${x ? ` title="${esc(hmVerdict(x))}"` : ""}>${x ? `${x.mark ? `<b>${hmPts(x.dev)}</b>` : hmPts(x.dev)} ± ${hmMargin(x.se)}` : "–"}</td>`; };
   const rows = [...totals.entries()].map(([id, n]) => ({ id, n, name: hvName(id), a: means && means.get(id) })).sort((a, b) => a.name.localeCompare(b.name));
   return `<section class="card hv-table"><h3>All regions in this view</h3>
-    <div class="hv-scroll"><table class="occ"><thead><tr><th>Region</th><th class="num">Respondents</th>${means ? `<th class="num">Answers coded 1 or 0</th><th class="num">Average</th>` : ""}</tr></thead>
-    <tbody>${rows.map(r => `<tr class="row${r.id === HV.unit ? " on" : ""}" data-unit="${esc(r.id)}" tabindex="0"><td>${esc(r.name)}${HV.shapes.paths[r.id] ? "" : ` <span class="muted">(no boundary on the map)</span>`}</td><td class="num">${fmt(r.n)}</td>${means ? `<td class="num">${r.a ? fmt(r.a.bin) : "–"}</td><td class="num">${r.a ? hvPct(hvShare(r.a.pro, r.a.bin)) : "–"}</td>` : ""}</tr>`).join("")}</tbody></table></div></section>`;
+    <div class="hv-scroll"><table class="occ"><thead><tr><th>Region</th><th class="num">Respondents</th>${means ? `<th class="num">Answers coded 1 or 0</th><th class="num">Average</th>${devs ? `<th class="num" title="Bold: differs by more than chance explains">Points against the national share</th>` : ""}` : ""}</tr></thead>
+    <tbody>${rows.map(r => `<tr class="row${r.id === HV.unit ? " on" : ""}" data-unit="${esc(r.id)}" tabindex="0"><td>${esc(r.name)}${HV.shapes.paths[r.id] ? "" : ` <span class="muted">(no boundary on the map)</span>`}</td><td class="num">${fmt(r.n)}</td>${means ? `<td class="num">${r.a ? fmt(r.a.bin) : "–"}</td><td class="num">${r.a ? hvPct(hvShare(r.a.pro, r.a.bin)) : "–"}</td>${devs ? against(r.id) : ""}` : ""}</tr>`).join("")}</tbody></table></div></section>`;
 }
 
 /* ---------- events ---------- */
@@ -1233,7 +1244,7 @@ function hvBind(root) {
     const pick = target.closest("[data-timeline]");
     if (pick) { hvPick(pick.dataset.timeline, null); return true; }
     const qw = target.closest("[data-qwave]");
-    if (qw) { hvSetWave(qw.dataset.qwave); return true; }
+    if (qw) { const far = qw.closest("#hmSection"); hvSetWave(qw.dataset.qwave); if (far) hmToMap(); return true; }
     const region = target.closest("[data-region], [data-goregion]");
     if (region) { tipAt(null, null); location.hash = hvHref({ r: region.dataset.region || region.dataset.goregion }).slice(1); return true; }
     const country = target.closest("[data-country]");
@@ -1264,6 +1275,7 @@ function hvBind(root) {
   // Remembers which countries are folded on the export page: the toggle event does not bubble.
   root.addEventListener("toggle", e => {
     if (e.target.id === "hvProgs") HV.progsOpen = e.target.open;
+    if (e.target.id === "hmTable") HV.hmOpen = e.target.open;
     htOnToggle(e.target);
     const b = e.target.dataset && e.target.dataset.hxblock;
     if (!b) return;
@@ -1292,13 +1304,15 @@ function hvBind(root) {
       const changes = hvChangeTexts(hvFlagKinds(hvChangesAt(t, w.wave_key)));
       return tipAt(e, `<b>${esc(hvWaveLabel(w))}, ${esc(hvMonth(w))}</b>${fmt(w.n)} respondents, ${w.fine_units == null ? "no regions" : `${esc(w.fine_units)} regions`} coded${changes.length ? `<br>${changes.map(esc).join("<br>")}` : ""}`);
     }
+    const hm = e.target.closest("[data-hmtip]");
+    if (hm) return tipAt(e, hm.dataset.hmtip);
     const pt = e.target.closest(".ht-dot[data-tip]");
     if (pt) return tipAt(e, esc(pt.dataset.tip));
     const u = e.target.closest("path[data-unit]");
     if (u) {
       const n = hvTotals(hvCellsInView()).get(u.dataset.unit) || 0;
       const a = hvHasAverage() ? hvAverages(hvValuesInView()).get(u.dataset.unit) : null;
-      return tipAt(e, `<b>${esc(hvName(u.dataset.unit))}</b>${fmt(n)} respondents${a && a.bin ? `<br>${hvPct(hvShare(a.pro, a.bin))} protectionist` : ""}`);
+      return tipAt(e, `<b>${esc(hvName(u.dataset.unit))}</b>${fmt(n)} respondents${a && a.bin ? `<br>${hvPct(hvShare(a.pro, a.bin))} protectionist` : ""}${hvDeviation() && hmDeviations().has(u.dataset.unit) ? `<br>${esc(hmDevText(hmDeviations().get(u.dataset.unit)))}<br>${hmVerdict(hmDeviations().get(u.dataset.unit))}` : ""}`);
     }
     if (e.target.closest(".hv-base")) return tipAt(e, "No data in this view");
     const w = e.target.closest("path.hv-w");

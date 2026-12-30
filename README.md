@@ -38,7 +38,10 @@ questions or distributions that no longer exist.
    there a country and its subnational regions, with respondents or simple averages on the map (averages on one color scale
    from 0 to 100 percent, the same everywhere). A country page leads with its
    timelines on one axis from 1980 to 2025: every observation, and the harmonized timelines through them. Click a region to see
-   what its respondents answered, wave by wave, and the source data behind it, then a source to see how its region codes were coded. Codes that could not be coded stay off the
+   what its respondents answered, wave by wave, and the source data behind it, then a source to see how its region codes were coded.
+   Below the map, "Change and regional differences" shows the national share in every wave (joined only within one question),
+   each region against it, and how much regions differ once sampling error is taken out (`site/harmonized_measures.js`; the
+   numbers come from `R/measures.R` in the harmonization project, in `data/harmonized/measures/`). Codes that could not be coded stay off the
    map and are listed with their label. The **Timelines** tab lists every timeline, with downloads; two buttons reset the
    country and the questions to all. The data
    (`site/data/harmonized/`) come from the survey harmonization project and are uploaded by `deploy_data.ps1` when present.

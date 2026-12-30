@@ -629,6 +629,62 @@ details.hv-browse > p { margin: 8px 0 10px; }
 }
 .hx-vars { max-height: 380px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; padding: 0 10px 10px; }
 
+/* Change over time and differences between regions (harmonized_measures.js). Orange is above the national share, blue below. */
+:root { --hm-up: #eb6834; --hm-down: #2a78d6; --hm-mid: #f1f0ec; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --hm-up: #c2501f; --hm-down: #2f6fc4; --hm-mid: #2b2b28; }
+}
+:root[data-theme="dark"] { --hm-up: #c2501f; --hm-down: #2f6fc4; --hm-mid: #2b2b28; }
+path.hm-mid { fill: var(--hm-mid); } path.hm-up { fill: var(--hm-up); } path.hm-down { fill: var(--hm-down); }
+path.hm-r { stroke: var(--muted); stroke-width: .8; }
+path.hm-r:hover { stroke: var(--text-2); stroke-width: 2; }
+path.hm-r:focus-visible, path.hm-r.sel { stroke: var(--text); stroke-width: 2.5; }
+.hm-bar { display: block; height: 10px; border-radius: 3px; background: linear-gradient(to right, var(--hm-down), var(--hm-mid), var(--hm-up)); }
+.hm-sw-mid { background: var(--hm-mid); border: 1px solid var(--border); }
+.hv-measure .btn:not(:first-child) { margin-left: -1px; }
+.hm { margin-top: 12px; }
+.hm h4 { margin: 22px 0 4px; font-size: 14px; }
+.hm p { margin: 4px 0 8px; max-width: 95ch; }
+.hm-scroll { overflow-x: auto; }
+.hm-svg { display: block; width: 100%; min-width: 720px; height: auto; }
+.hm-t { font-size: 11px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.hm-narrow { display: none; }
+@media (max-width: 800px) { .hm-narrow { display: inline; } }
+.hm-grid-line { stroke: var(--border); stroke-width: 1; }
+.hm-line { stroke: var(--hv-p0); stroke-width: 2; }
+.hm-line.other { stroke: var(--muted); stroke-width: 1.5; }
+.hm-hit { fill: transparent; }
+.hm-pt { cursor: pointer; outline: none; }
+.hm-pt line { stroke: var(--hv-p0); stroke-width: 2; stroke-linecap: round; opacity: .55; }
+.hm-pt circle { fill: var(--hv-p0); }
+.hm-pt.other line { stroke: var(--muted); }
+.hm-pt.other circle { fill: var(--surface); stroke: var(--muted); stroke-width: 2; }
+.hm-pt.cur circle, .hm-rg.cur circle, .hm-pt:focus-visible circle { stroke: var(--text); stroke-width: 2.5; }
+.hm-noise { fill: var(--hv-none); stroke: var(--surface); stroke-width: 1; }
+.hm-noise-key { background: var(--hv-none); }
+.hm-rg circle { fill: var(--surface); stroke: var(--hv-p0); stroke-width: 2; }
+.hm-rg.out circle { fill: var(--hv-p0); stroke: var(--surface); stroke-width: 1.5; }
+.hm-key { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--hv-p0); }
+.hm-key.other { background: var(--surface); border: 2px solid var(--muted); }
+.hm-key.open { background: var(--surface); border: 2px solid var(--hv-p0); }
+.hm-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px 32px; }
+.hm-stat { display: flex; gap: 14px; align-items: baseline; font-size: 13px; color: var(--text-2); }
+.hm-big { flex: none; font-size: 22px; font-weight: 600; color: var(--text); white-space: nowrap; }
+.hm-box { overflow: auto; max-height: 560px; border: 1px solid var(--border); border-radius: 8px; }
+.hm-grid { border-collapse: separate; border-spacing: 1px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.hm-grid th { background: var(--surface); font-weight: 400; text-align: left; }
+.hm-grid thead th { position: sticky; top: 0; z-index: 2; padding: 4px; text-align: center; vertical-align: bottom; font-weight: 600; }
+.hm-grid tbody th, .hm-grid thead th:first-child { position: sticky; left: 0; z-index: 1; min-width: 130px; max-width: 220px; padding: 3px 10px; text-align: left; overflow-wrap: anywhere; }
+.hm-grid thead th:first-child { z-index: 3; }
+.hm-grid thead button { border: 0; background: none; padding: 2px 4px; border-radius: 6px; font-size: 11px; line-height: 1.25; color: var(--text-2); cursor: pointer; }
+.hm-grid thead button span { display: block; color: var(--muted); }
+.hm-grid thead button:hover, .hm-grid thead button[aria-current] { background: var(--accent-soft); color: var(--text); }
+.hm-grid td { min-width: 40px; padding: 3px 4px; text-align: center; color: var(--text-2); }
+.hm-grid td.hm-sig { color: var(--text); font-weight: 600; }
+.hm-grid td:nth-child(2) { min-width: 62px; }
+.hm-table { margin-top: 14px; }
+.hm-table summary { cursor: pointer; font-size: 13px; color: var(--text-2); }
+
 /* How to cite (cite.js): fixed at the bottom right of every page, following the part in view. The pages keep room for
    it at their end (--cite-space), so nothing stays hidden behind it. Phones start with only the Cite button. */
 .export, .prog-index, .harmonized { padding-bottom: max(24px, var(--cite-space, 0px)); }
