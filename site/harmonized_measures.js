@@ -8,6 +8,9 @@
      that cannot be told apart from the national share are faded, never left out, and every number stays.
    - How much regions differ with sampling error taken out, and the highest minus the lowest region, which is shown only
      beside the range that chance alone gives.
+   - Linked values (Torkel, 2026-12-30: "Yes, add linked values"): for waves that did not ask the question, an estimate from
+     another question. They come with the country's file (`linked`; R/linked.R), not with the measures. The reader has to
+     choose them. They are drawn beside the observed shares, join no line and enter no other number, chart or map.
    Every number is calculated and tested in the harmonization project (R/measures.R) and read from
    data/harmonized/measures/<variable>_<ISO3>.json.gz. Nothing is estimated here. */
 
@@ -85,6 +88,53 @@ function hmFrame(h, top, unit, bottom = 24) {
 const hmItem = w => w.item || w.question;
 const hmKinds = w => hvChangeTexts(hvList(w.kinds));
 
+/* ---------- linked values ---------- */
+const hmLinked = () => hvList(HV.d && HV.d.linked).filter(l => l.form === "linked");
+// Chosen for one question at a time, and not kept in the address: a shared link shows observed values only.
+const hmLinkedOn = () => HV.linkedFor === HV.varId && hmLinked().length > 0;
+const hmQuestionName = id => (hvList(HV.index.variables).find(v => v.id === id) || {}).name || id;
+const hmLinkedLabel = l => `${l.wave.replace(":", " ")}, ${hvMonth(l)}`;
+const hmSurveys = n => `${n} ${n === 1 ? "survey" : "surveys"}`;
+const hmRangeText = l => `${hmPct(l.linked_share_low)} to ${hmPct(l.linked_share_high)}`;
+// How far a wave lies from the surveys that asked both questions.
+function hmAway(l) {
+  const y = l.years_outside_overlaps;
+  if (String(l.date) < String(l.first_overlap)) return `${y.toFixed(1)} years before the first of them`;
+  if (String(l.date) > String(l.last_overlap)) return `${y.toFixed(1)} years after the last of them`;
+  return "Between the first and the last of them";
+}
+// Under the lines, so that a line between observed waves visibly passes a linked value and does not stop at it.
+function hmLinkedMarks(y) {
+  return hmLinked().map(l => {
+    const x = hmX(l.date).toFixed(1), at = y(l.linked_share).toFixed(1);
+    const lines = ["Linked value: an estimate, not an answer to this question", `${hmPct(l.linked_share)} protectionist, 95% margin ${hmRangeText(l)}`, `Estimated from another question: ${hmQuestionName(l.linked_from)} (${fmt(l.respondents)} answers)`, `Linked through ${hmSurveys(l.overlaps)} that asked both`, hmAway(l)];
+    return `<g class="hm-linked" tabindex="0" role="img" aria-label="${esc(`${hmLinkedLabel(l)}. ${lines.join(". ")}`)}" data-hmtip="${hmTip(hmLinkedLabel(l), lines)}">
+      <rect class="hm-hit" x="${(x - 7).toFixed(1)}" y="${y(1).toFixed(1)}" width="14" height="${(y(0) - y(1)).toFixed(1)}"></rect>
+      <line x1="${x}" x2="${x}" y1="${y(l.linked_share_high).toFixed(1)}" y2="${y(l.linked_share_low).toFixed(1)}"></line><path d="M${(x - 4.5).toFixed(1)} ${(at - 4.5).toFixed(1)}h9v9h-9z"></path></g>`;
+  }).join("");
+}
+// The choice, and once chosen what the values are and a table of them. Nothing where a country has none.
+function hmLinkedNote() {
+  const list = hmLinked();
+  if (!list.length) return "";
+  const from = [...new Set(list.map(l => `"${hmQuestionName(l.linked_from)}"`))].join("; "), n = list.length;
+  const pick = `<p class="hm-linked-pick"><label class="hx-check"><input type="checkbox" id="hmLinked"${hmLinkedOn() ? " checked" : ""}> Show ${n} linked ${n === 1 ? "value" : "values"}: estimates from another question, for waves that did not ask this one</label></p>`;
+  if (!hmLinkedOn()) return pick;
+  const l0 = list[0], far = Math.max(...list.map(l => l.years_outside_overlaps));
+  const rows = list.map(l => `<tr><td>${esc(hmLinkedLabel(l))}</td><td class="num">${hmPct(l.linked_share)}</td><td class="num">${hmRangeText(l)}</td><td>${esc(hmQuestionName(l.linked_from))}</td><td class="num">${fmt(l.respondents)}</td><td class="num">${l.overlaps}</td><td>${esc(hmAway(l))}</td></tr>`).join("");
+  return `${pick}
+    <p><b>Linked values are estimates, not answers to this question.</b> ${n === 1 ? "This wave" : `These ${n} waves`} asked another question instead: ${esc(from)}. In ${esc(hvCountryName(HV.iso))}, ${hmSurveys(l0.overlaps)} asked both questions to the same people, from ${esc(hvMonth({ date: l0.first_overlap }))} to ${esc(hvMonth({ date: l0.last_overlap }))}, and give the link between them.${far > 0 ? ` Linked values lie up to ${far.toFixed(1)} years outside that period, and the margin grows with the distance.` : ""} No line joins them to observed waves. They are left out of the stated change, the regional figures and the map.</p>
+    <details class="hv-more hm-table" id="hmLinkedTable"${HV.linkedOpen ? " open" : ""}><summary>The linked values as a table</summary>
+      <div class="hv-scroll"><table class="occ"><thead><tr><th>Wave</th><th class="num">Linked value</th><th class="num">95% margin</th><th>Estimated from</th><th class="num">Answers to that question</th><th class="num">Surveys that asked both</th><th>Distance from those surveys</th></tr></thead><tbody>${rows}</tbody></table></div></details>`;
+}
+function hmOnChange(el) {
+  if (el.id !== "hmLinked") return false;
+  HV.linkedFor = el.checked ? HV.varId : null;
+  tipAt(null, null);
+  hvRedrawBody("#hmLinked");
+  return true;
+}
+
 function hmNational(m) {
   const waves = hvList(m.waves), by = new Map(waves.map(w => [w.wave, w])), main = m.change ? m.change.question : hmItem(waves[0] || {});
   const { y, s } = hmFrame(300, 1, "%");
@@ -107,9 +157,9 @@ function hmNational(m) {
     : "No question here was asked in two waves, so no change can be stated without mixing it with the wording.";
   return `<h4>The national share, wave by wave</h4>
     <p class="muted">Share protectionist among ${HM_NATION}. A line joins two waves only when they ask the same question and nothing about the question, the interview or who is sampled changes between them. A part of the population that gets an extra sample of its own, or loses it, is such a change. Questions count as the same when their wording and answers were compared and approved as the same. New region codes, or a change in how finely nonresponse is recorded, do not stop it, since they do not move the share by themselves.</p>
-    <div class="hm-scroll" tabindex="0" role="region" aria-label="Chart: the national share in each wave"><svg class="hm-svg" viewBox="0 0 ${HM_W} 300" width="${HM_W}" height="300" role="group">${s}${lines}${points}</svg></div>
-    <div class="hv-legend"><span class="hv-key"><i class="hm-key"></i>${several ? "Question asked in most waves" : "One wave"}</span>${several ? `<span class="hv-key"><i class="hm-key other"></i>A different version of the question</span>` : ""}<span class="hv-key">Bars: 95% margin</span></div>
-    <p>${text}</p>`;
+    <div class="hm-scroll" tabindex="0" role="region" aria-label="Chart: the national share in each wave"><svg class="hm-svg" viewBox="0 0 ${HM_W} 300" width="${HM_W}" height="300" role="group">${s}${hmLinkedOn() ? hmLinkedMarks(y) : ""}${lines}${points}</svg></div>
+    <div class="hv-legend"><span class="hv-key"><i class="hm-key"></i>${several ? "Question asked in most waves" : "One wave"}</span>${several ? `<span class="hv-key"><i class="hm-key other"></i>A different version of the question</span>` : ""}${hmLinkedOn() ? `<span class="hv-key"><i class="hm-key-linked"></i>Linked value, estimated from another question</span>` : ""}<span class="hv-key">Bars: 95% margin</span></div>
+    <p>${text}</p>${hmLinkedNote()}`;
 }
 
 function hmSpread(m) {

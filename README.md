@@ -41,7 +41,10 @@ questions or distributions that no longer exist.
    what its respondents answered, wave by wave, and the source data behind it, then a source to see how its region codes were coded.
    Below the map, "Change and regional differences" shows the national share in every wave (joined only within one question),
    each region against it, and how much regions differ once sampling error is taken out (`site/harmonized_measures.js`; the
-   numbers come from `R/measures.R` in the harmonization project, in `data/harmonized/measures/`). Codes that could not be coded stay off the
+   numbers come from `R/measures.R` in the harmonization project, in `data/harmonized/measures/`). For the two
+   globalization questions the reader can add linked values to the first chart: estimates from another question, for waves
+   that did not ask this one (`linked` in the country's file, from `R/linked.R` there). They are off at first, enter no
+   other number, and are a file of their own in the export (`linked_values.csv`). Codes that could not be coded stay off the
    map and are listed with their label. The **Timelines** tab lists every timeline, with downloads; two buttons reset the
    country and the questions to all. The data
    (`site/data/harmonized/`) come from the survey harmonization project and are uploaded by `deploy_data.ps1` when present.

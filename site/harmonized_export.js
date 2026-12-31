@@ -224,6 +224,39 @@ function hxFilesTable(items) {
   };
 }
 
+// Linked values of the picked questions and countries: estimates for waves that did not ask the question. A file of its
+// own, so that no row can be taken for an answer; it is left out where there are none.
+function hxLinkedTable(items) {
+  const rows = new Map();
+  for (const it of items) for (const l of hxList(it.d.linked)) {
+    const [program, ...wave] = l.wave.split(":");
+    rows.set(`${it.variable}|${it.country}|${l.wave}`, { variable_id: it.variable, variable: it.name, country: it.country, program, ...l, wave: wave.join(":"), wave_key: l.wave });
+  }
+  return rows.size ? [{
+    name: "linked_values.csv", what: "Estimates from another question, for waves that did not ask this one. Not observed values",
+    columns: ["variable_id", "variable", "country", "form", "marker", "program", "wave", "wave_key", "date", "linked_from", "linked_question", "respondents", "linked_share", "linked_share_low", "linked_share_high",
+      "linked_orig", "linked_orig_low", "linked_orig_high", "overlaps", "first_overlap", "last_overlap", "years_outside_overlaps", "status"],
+    rows: [...rows.values()],
+  }] : [];
+}
+// The first lines are those of linked_readme() in the harmonization project (R/linked.R): change them there first.
+function hxLinkedReadme(tables) {
+  const t = tables.find(x => x.name === "linked_values.csv");
+  if (!t) return "";
+  return `
+linked_values.csv
+Linked values (form = linked) are estimates, not answers to this question.
+In these waves the question was not asked. The value comes from another question (${[...new Set(t.rows.map(r => r.linked_from))].sort().join(", ")}), put on this question's scale with the surveys that asked both to the same people.
+The margins (_low, _high) are 95% margins: sampling error, plus the error found when surveys that asked both were held out.
+They exist for countries only. They are not part of any timeline, estimate or measure of change, which use asked questions only.
+Leave them out unless a gap must be filled, and never analyze them together with the question they come from.
+- One row per variable, country and wave, for every variable and country you picked, whichever timelines you picked.
+- linked_from, linked_question: the question the value comes from, and its version in that wave. respondents: its answers there.
+- linked_share: the estimated share protectionist. linked_orig: the estimated average on the original scale.
+- overlaps: how many surveys in the country asked both questions. first_overlap, last_overlap: the first and the last of them. years_outside_overlaps: how far the wave lies outside that period (0: inside it).
+`;
+}
+
 function hxTimelineTable(items) {
   const rows = items.map(it => {
     const t = it.t;
@@ -307,7 +340,7 @@ One row per respondent x timeline. Summing it by timeline, wave and region gives
 - unit_id: the region at this timeline's level. unit_fine: the finest region the respondent was coded to. Empty: the region code could not be assigned.
 - harm_cat, bin, orig: the coded answer. See item_answer_mapping.csv for what each answer was coded to.
 Nothing else from the source files is here. Interview dates and all other variables are in the source files, and file and row lead to them.
-
+${hxLinkedReadme(tables)}
 files.csv
 - file, sha256, n_rows, bytes: check your copy against these before using row numbers.
 
@@ -390,6 +423,7 @@ async function hxBuildExport(picked, index, load, created) {
     ...countries.map(c => hxRegionTable(c, items.filter(i => i.country === c))),
     hxFilesTable(items),
     hxTimelineTable(items),
+    ...hxLinkedTable(items),
   ];
   return { tables, readme: hxReadme(items, tables, created), selection: hxSelection(items, created), countries };
 }

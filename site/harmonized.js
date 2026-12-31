@@ -1280,6 +1280,7 @@ function hvBind(root) {
   root.addEventListener("toggle", e => {
     if (e.target.id === "hvProgs") HV.progsOpen = e.target.open;
     if (e.target.id === "hmTable") HV.hmOpen = e.target.open;
+    if (e.target.id === "hmLinkedTable") HV.linkedOpen = e.target.open;
     htOnToggle(e.target);
     const b = e.target.dataset && e.target.dataset.hxblock;
     if (!b) return;
@@ -1287,7 +1288,7 @@ function hvBind(root) {
     (e.target.open ? HX.closed : HX.opened).delete(b);
   }, true);
   root.addEventListener("change", e => {
-    if (hxOnChange(e.target) || htOnChange(e.target)) return;
+    if (hxOnChange(e.target) || htOnChange(e.target) || hmOnChange(e.target)) return;
     if (["hvVar", "hvCountryPick"].includes(e.target.id)) HV.refocus = `#${e.target.id}`;
     if (e.target.id === "hvVar") {
       // A new selection keeps you where you are: the country (its page, or its questions if this one was not asked

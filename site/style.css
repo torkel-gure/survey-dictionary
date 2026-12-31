@@ -660,6 +660,14 @@ path.hm-r:focus-visible, path.hm-r.sel { stroke: var(--text); stroke-width: 2.5;
 .hm-pt.other line { stroke: var(--muted); }
 .hm-pt.other circle { fill: var(--surface); stroke: var(--muted); stroke-width: 2; }
 .hm-pt.cur circle, .hm-rg.cur circle, .hm-pt:focus-visible circle { stroke: var(--text); stroke-width: 2.5; }
+:root { --hm-linked: #199e70; }
+.hm-line { pointer-events: none; }
+.hm-linked { outline: none; }
+.hm-linked line { stroke: var(--hm-linked); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.hm-linked path { fill: var(--surface); stroke: var(--hm-linked); stroke-width: 2; stroke-linejoin: round; }
+.hm-linked:hover path, .hm-linked:focus-visible path { stroke: var(--text); }
+.hm-key-linked { display: inline-block; width: 10px; height: 10px; background: var(--surface); border: 2px solid var(--hm-linked); }
+.hm-linked-pick { margin-top: 14px; }
 .hm-noise { fill: var(--hv-none); stroke: var(--surface); stroke-width: 1; }
 .hm-noise-key { background: var(--hv-none); }
 .hm-rg circle { fill: var(--surface); stroke: var(--hv-p0); stroke-width: 2; }
