@@ -44,6 +44,7 @@ const HV_CHANGES = {
   format: "The answer format changes",
   has_midpoint: "A middle category appears or goes",
   nonresponse_detail: "The detail on nonresponse changes",
+  sample: "Who is sampled changes",
 };
 
 const hvFile = name => {
@@ -1020,6 +1021,7 @@ function hvQuestionBlock(w, several) {
       ${row("Answers offered", w.scale)}
       ${row("How it is asked", w.presentation)}
       ${row("Don't know", w.dk_presentation)}
+      ${row("Who was sampled", w.sample)}
       ${row("Interview mode", w.mode)}
       ${row("Definitions given", w.definition)}
       ${row("Note", w.notes)}
